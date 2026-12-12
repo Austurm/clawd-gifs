@@ -2,6 +2,8 @@
 
 Animated Clawd pictures for your Discord status while using [Claude Code](https://claude.com/claude-code). Every state has one or more animation versions, stored in [`v3/`](v3/). The program that shows them is in [`app/`](app/).
 
+**[See every animation and when it shows →](https://austurm.github.io/clawd-gifs/)**
+
 | Thinking | Running commands | Writing code | Finished |
 |:---:|:---:|:---:|:---:|
 | ![Thinking](v3/thinking-1.gif) | ![Running commands](v3/bash-1.gif) | ![Writing code](v3/writing-1.gif) | ![Finished](v3/done-1.gif) |
