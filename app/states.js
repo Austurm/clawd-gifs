@@ -1,112 +1,144 @@
-// Maps a Claude Code hook event to a Clawd animation state. Pure function: easy to test.
+// Maps a Claude Code hook event to a Clawd animation. Every GIF is in exactly one group:
+//   USED   - has a simple trigger below (and a label shown on Discord)
+//   IDLE   - plays in the idle shuffle after Claude finishes
+//   HIDDEN - doesn't fit anything, never shown
 const path = require('path');
-const LABEL = {
-  hello: 'Starting a session', resume: 'Resuming a session', clear: 'Fresh context', thinking: 'Thinking…',
-  'effort-ultrathink': 'Ultrathinking…', 'night-owl': 'Coding late at night', bash: 'Running commands',
-  git: 'Using git', 'git-commit': 'Committing', 'git-push': 'Pushing', 'git-pr': 'Opening a pull request',
-  'merge-conflict': 'Resolving merge conflicts', testing: 'Running tests', 'tests-pass': 'Tests passing',
-  lint: 'Linting', build: 'Building', container: 'Wrangling containers', deploy: 'Deploying',
-  'friday-deploy': 'Deploying on a Friday', 'api-request': 'Calling an API', database: 'Querying a database',
-  download: 'Downloading', 'ci-pipeline': 'Checking CI', 'background-task': 'Running a background task',
-  reading: 'Reading files', 'docs-read': 'Reading docs', pdf: 'Reading a PDF', excel: 'Reading a spreadsheet',
-  powerpoint: 'Reading slides', 'paste-image': 'Looking at an image', search: 'Searching the codebase',
-  writing: 'Writing code', 'memory-write': 'Updating memory', 'web-fetch': 'Fetching the web', browser: 'Browsing',
-  screenshot: 'Taking a screenshot', 'agent-spawn': 'Spawning a subagent', 'agent-report': 'Subagent reporting back',
-  'todo-list': 'Planning tasks', skills: 'Using a skill', ask: 'Asking you a question', 'mode-plan': 'Planning',
-  'scheduled-task': 'Scheduling a task', tools: 'Using tools', permission: 'Waiting for permission',
-  'tool-failure': 'Tool failed', compacting: 'Compacting context', 'auto-compact': 'Auto-compacting context',
-  'model-switch': 'Switching models', 'code-review': 'Reviewing code', rewind: 'Rewinding', 'security': 'Security review',
-  done: 'Finished a task', 'stop-failure': 'Hit an error', overloaded: 'API overloaded', 'limit-5h': 'Hit the usage limit',
-  'session-end': 'Signing off', idle: 'Idle',
-};
-const MODE = { plan: 'mode-plan', acceptEdits: 'mode-edit', bypassPermissions: 'mode-auto', auto: 'mode-auto', default: 'mode-default' };
 
-// Only the program and its first word count, per segment ("ls build/" is plain bash, "npm run build" is a build).
+const LABEL = {
+  // session
+  'session-start': 'Starting a session', resume: 'Resuming a session', clear: 'Fresh context', done: 'Finished a task',
+  thinking: 'Thinking…', 'night-owl': 'Coding late at night', interrupt: 'Interrupted',
+  compacting: 'Compacting context', 'auto-compact': 'Auto-compacting context', 'model-switch': 'Switching models',
+  'fast-mode': 'Fast mode', rewind: 'Rewinding', login: 'Logging in',
+  // shell commands
+  bash: 'Running commands', 'background-task': 'Running a background task', git: 'Using git',
+  'git-commit': 'Committing', 'git-push': 'Pushing', 'git-pr': 'Opening a pull request', 'merge-conflict': 'Resolving merge conflicts',
+  'ci-pipeline': 'Checking CI', testing: 'Running tests', 'tests-pass': 'Tests passing', lint: 'Linting', build: 'Building',
+  deploy: 'Deploying', container: 'Wrangling containers', database: 'Querying a database', download: 'Downloading',
+  'api-request': 'Calling an API', benchmark: 'Benchmarking', security: 'Security check', 'code-review': 'Reviewing code',
+  // files and tools
+  reading: 'Reading files', 'docs-read': 'Reading docs', pdf: 'Reading a PDF', excel: 'Reading a spreadsheet',
+  powerpoint: 'Reading slides', video: 'Looking at a video', 'paste-image': 'Looking at an image', writing: 'Writing code',
+  'memory-write': 'Updating memory', search: 'Searching the web', 'web-fetch': 'Fetching the web', browser: 'Browsing',
+  screenshot: 'Taking a screenshot', tools: 'Using tools', skills: 'Using a skill', 'todo-list': 'Planning tasks',
+  'mode-plan': 'Planning', 'scheduled-task': 'Scheduling a task', 'agent-spawn': 'Spawning a subagent',
+  'agent-report': 'Subagent reporting back', agent: 'Subagent working', agents: 'Running subagents', 'agent-merge': 'Merging subagent results', ask: 'Asking you a question', permission: 'Waiting for permission',
+  // problems
+  'tool-failure': 'Tool failed', 'stop-failure': 'Hit an error', overloaded: 'API overloaded',
+};
+
+const IDLE = [
+  'idle', 'idle-book', 'idle-chat', 'idle-coffee', 'idle-doze', 'idle-fall', 'idle-heart', 'idle-juggle', 'idle-look',
+  'idle-swag', 'idle-walk', 'idle-yawn',
+  'radio', 'dj', 'disco',                                                             // music
+  'sunny', 'partly-cloudy', 'cloudy', 'rain', 'snow', 'thunder', 'hurricane',          // weather
+  'celebrate', 'teammate-idle',
+];
+
+const HIDDEN = [
+  'effort-low', 'effort-medium', 'effort-high', 'effort-xhigh', 'effort-max', 'effort-adaptive', 'effort-ultrathink',
+  'mode-default', 'mode-edit', 'mode-auto', 'mode-sandbox',
+  'context-empty', 'context-quarter', 'context-half', 'context-three-quarters', 'context-full',
+  'multitasking', 'handoff', 'ide-connected',
+  'right', 'sorry', 'great-question', 'lets-look', 'proceed', 'thinking-aloud',
+  'crash', 'offline', 'limit-7d', 'limit-5h', 'limit-api-cost', 'new-mail', 'update-available',
+  'hello', 'session-end', 'prompt', 'voice-input', 'cwd', 'debug', 'learned', 'tutorial', 'legal', 'trading',
+  'overworked', 'friday-deploy',
+];
+const isHidden = s => HIDDEN.includes(s);
+
+// ---- shell commands: only the program name and its first word count, per segment ----
+const RUNNER = /^(npx( --yes)?|bunx|pnpm (exec|dlx)|yarn dlx|uv run|poetry run|pipenv run|bundle exec|python3? -m|py -m)\s+/;
+const PM = '(npm|pnpm|yarn|bun)';
 const BASH_RULES = [
+  [/^(gh|gcloud) auth login\b|^(npm|pnpm|yarn|az|docker|vercel|netlify|firebase|heroku|fly|railway) login\b/, 'login'],
+  [new RegExp(`^(hyperfine|k6|wrk)\\b|^cargo bench\\b|^${PM} (run )?bench\\b`), 'benchmark'],
+  [new RegExp(`^${PM} audit\\b|^(pip-audit|gitleaks|trufflehog|snyk|semgrep|bandit|trivy)\\b|^cargo audit\\b`), 'security'],
+  [/^git (diff|show)\b|^gh pr (diff|view)\b/, 'code-review'],
   [/^git commit\b/, 'git-commit'], [/^git push\b/, 'git-push'], [/^gh pr\b/, 'git-pr'], [/^gh (run|workflow)\b/, 'ci-pipeline'],
-  [/^git (merge|rebase)\b/, 'merge-conflict'], [/^git\b/, 'git'],
-  [/^(pytest|jest|vitest|mocha|phpunit|rspec)\b|^(go|cargo|dotnet) test\b|^(npm|pnpm|yarn|bun) (run )?test\b|^npx (jest|vitest|mocha)\b/, 'testing'],
-  [/^(eslint|prettier|ruff|flake8|pylint|biome)\b|^cargo clippy\b|^(npm|pnpm|yarn|bun) (run )?lint\b|^npx (eslint|prettier|biome)\b/, 'lint'],
-  [/^(docker|podman|kubectl|docker-compose)\b/, 'container'],
-  [/^(vercel|netlify|wrangler)\b|^fly deploy\b|^(npm|pnpm|yarn|bun) (run )?deploy\b/, 'deploy'],
-  [/^(tsc|webpack|make|gradle|gradlew|mvn|msbuild)\b|^(cargo|dotnet|go) build\b|^vite build\b|^(npm|pnpm|yarn|bun) (run )?build\b/, 'build'],
+  [/^git\b/, 'git'],
+  [new RegExp(`^(pytest|jest|vitest|mocha|phpunit|rspec|tox)\\b|^(go|cargo|dotnet|deno|bun) test\\b|^${PM} (run )?test(:\\S+)?\\b|^playwright test\\b|^make (test|check)\\b`), 'testing'],
+  [new RegExp(`^(eslint|prettier|ruff|flake8|pylint|biome|black|isort|mypy|pyright|gofmt|rustfmt|stylelint|rubocop)\\b|^cargo (clippy|fmt)\\b|^${PM} (run )?(lint|format)(:\\S+)?\\b`), 'lint'],
+  [new RegExp(`^(vercel|netlify|wrangler)\\b|^(fly|firebase|serverless) deploy\\b|^railway up\\b|^terraform apply\\b|^kubectl apply\\b|^${PM} (run )?deploy\\b`), 'deploy'],
+  [/^(docker|podman|kubectl|docker-compose|helm)\b/, 'container'],
+  [new RegExp(`^(tsc|webpack|make|gradle|gradlew|mvn|msbuild|cmake|ninja|bazel|build)\\b|^(cargo|dotnet|go|vite|next|bun) build\\b|^${PM} (run )?build(:\\S+)?\\b`), 'build'],
   [/^(psql|mysql|sqlite3?|mongosh|redis-cli|prisma)\b/, 'database'],
-  [/^(npm|pnpm|yarn|bun|pip3?|uv|cargo|winget|brew|apt|apt-get|choco) (i|install|add)\b|^(wget|git clone)\b/, 'download'],
+  [new RegExp(`^${PM} (i|install|add|ci)\\b|^(pip3?|uv|cargo|winget|brew|apt|apt-get|choco|composer|bundle) (install|add|require)\\b|^go get\\b|^dotnet restore\\b|^(wget|git clone)\\b`), 'download'],
   [/^(curl|invoke-restmethod|invoke-webrequest|irm|iwr)\b/, 'api-request'],
 ];
 function bashState(cmd, bg) {
-  const ENV = /^(\w+=\S*\s+)+/, PREFIX = /^(sudo|time|env|npx --yes|exec)\s+/;
   for (const raw of cmd.split(/&&|\|\||[;|\n]/)) {
-    let seg = raw.trim().replace(ENV, '').replace(PREFIX, '').replace(/^\.\/|^\S*[\\/](?=\S+\s|\S+$)/, '').toLowerCase();
-    seg = seg.replace(/^(\S+)\.(exe|cmd|bat)\b/, '$1');
-    for (const [re, state] of BASH_RULES) if (re.test(seg))
-      return state === 'deploy' && new Date().getDay() === 5 ? 'friday-deploy' : state;
+    const seg = raw.trim().replace(/^(\w+=\S*\s+)+/, '').replace(/^(sudo|time|env|exec)\s+/, '')
+      .replace(/^\.\/|^\S*[\\/](?=\S+\s|\S+$)/, '').toLowerCase().replace(/^(\S+)\.(exe|cmd|bat)\b/, '$1').replace(RUNNER, '');
+    for (const [re, state] of BASH_RULES) if (re.test(seg)) return state;
   }
   return bg ? 'background-task' : 'bash';
 }
 
-function fileState(p, writing) {
-  const f = (p || '').toLowerCase(), base = path.basename(f);
-  if (writing) return /claude\.md$|[\\/]memory[\\/]/.test(f) ? 'memory-write' : 'writing';
-  if (f.endsWith('.pdf')) return 'pdf';
-  if (/\.(xlsx?|csv|tsv)$/.test(f)) return 'excel';
-  if (/\.(pptx?|key)$/.test(f)) return 'powerpoint';
-  if (/\.(png|jpe?g|gif|webp|bmp)$/.test(f)) return 'paste-image';
-  if (/\.(md|mdx|rst|txt)$/.test(f) || /readme/.test(base)) return 'docs-read';
-  return 'reading';
-}
-
-function toolState(name, input = {}) {
-  switch (name) {
-    case 'Bash': case 'PowerShell': return bashState(input.command || '', input.run_in_background);
-    case 'Read': case 'NotebookRead': return fileState(input.file_path);
-    case 'Write': case 'Edit': case 'MultiEdit': case 'NotebookEdit': return fileState(input.file_path || input.notebook_path, true);
-    case 'Grep': case 'Glob': case 'LS': case 'WebSearch': return 'search';
-    case 'WebFetch': return 'web-fetch';
-    case 'Task': case 'Agent': return 'agent-spawn';
-    case 'TodoWrite': return 'todo-list';
-    case 'Skill': return 'skills';
-    case 'AskUserQuestion': return 'ask';
-    case 'EnterPlanMode': case 'ExitPlanMode': return 'mode-plan';
-    case 'CronCreate': case 'ScheduleWakeup': case 'RemoteTrigger': return 'scheduled-task';
-  }
-  if (/screenshot/i.test(name) || /screenshot/.test(input.action || '')) return 'screenshot';
-  if (/browser|chrome|playwright|puppeteer/i.test(name)) return 'browser';
-  return 'tools';
-}
-
-function promptState(p = '') {
-  const cmd = (p.trim().match(/^\/([\w:-]+)/) || [])[1];
-  const SLASH = { compact: 'compacting', clear: 'clear', model: 'model-switch', review: 'code-review', 'code-review': 'code-review',
-    rewind: 'rewind', 'security-review': 'security', resume: 'resume', init: 'docs-read', fast: 'model-switch', effort: 'model-switch' };
-  if (cmd && SLASH[cmd]) return SLASH[cmd];
-  if (/ultrathink/i.test(p)) return 'effort-ultrathink';
-  const h = new Date().getHours(); if (h < 5) return 'night-owl';
-  return 'thinking';
-}
-
-// "0 failed" is a pass; "2 failed", "FAIL src/x", "FAILED" or "Tests: 1 failed" are not.
+// "0 failed" is a pass; "2 failed", "FAIL src/x" or "FAILED" are not.
 function testsFailed(r) {
   const out = typeof r === 'string' ? r : [r?.stdout, r?.stderr, r?.output].filter(Boolean).join('\n') || JSON.stringify(r || '');
   return /\b[1-9]\d*\s+(failed|failing|failures?|errors?)\b/i.test(out) || /\bFAIL(ED)?\b/.test(out) || r?.interrupted === true;
 }
 
+function fileState(p, writing) {
+  const f = (p || '').toLowerCase();
+  if (writing) return /claude\.md$|[\\/]memory[\\/]/.test(f) ? 'memory-write' : 'writing';
+  if (f.endsWith('.pdf')) return 'pdf';
+  if (/\.(xlsx?|csv|tsv)$/.test(f)) return 'excel';
+  if (/\.(pptx?|key)$/.test(f)) return 'powerpoint';
+  if (/\.(mp4|mov|webm|mkv|avi)$/.test(f)) return 'video';
+  if (/\.(png|jpe?g|gif|webp|bmp)$/.test(f)) return 'paste-image';
+  if (/\.(md|mdx|rst|txt)$/.test(f) || /readme/.test(path.basename(f))) return 'docs-read';
+  return 'reading';
+}
+
+const TOOLS = {
+  Read: 'file', NotebookRead: 'file', Write: 'write', Edit: 'write', MultiEdit: 'write', NotebookEdit: 'write',
+  Grep: 'reading', Glob: 'reading', LS: 'reading', WebSearch: 'search', WebFetch: 'web-fetch',
+  Task: 'agent-spawn', Agent: 'agent-spawn', TodoWrite: 'todo-list', Skill: 'skills', AskUserQuestion: 'ask',
+  EnterPlanMode: 'mode-plan', ExitPlanMode: 'mode-plan', CronCreate: 'scheduled-task', ScheduleWakeup: 'scheduled-task',
+};
+function toolState(name = '', input = {}) {
+  if (name === 'Bash' || name === 'PowerShell') return bashState(input.command || '', input.run_in_background);
+  const t = TOOLS[name];
+  if (t === 'file') return fileState(input.file_path);
+  if (t === 'write') return fileState(input.file_path || input.notebook_path, true);
+  if (t) return t;
+  if (/screenshot/i.test(name) || /screenshot/.test(input.action || '')) return 'screenshot';
+  if (/browser|chrome|playwright|puppeteer/i.test(name)) return 'browser';
+  return 'tools';
+}
+
+const SLASH = { compact: 'compacting', clear: 'clear', resume: 'resume', model: 'model-switch', fast: 'fast-mode',
+  rewind: 'rewind', review: 'code-review', 'security-review': 'security', login: 'login' };
+function promptState(p = '') {
+  const cmd = (p.trim().match(/^\/([\w:-]+)/) || [])[1];
+  if (SLASH[cmd]) return SLASH[cmd];
+  return new Date().getHours() < 5 ? 'night-owl' : 'thinking';
+}
+
 function stateFor(e) {
   switch (e.hook_event_name) {
-    case 'SessionStart': return { resume: 'resume', clear: 'clear', compact: 'compacting' }[e.source] || 'hello';
+    case 'SessionStart': return { resume: 'resume', clear: 'clear', compact: 'compacting' }[e.source] || 'session-start';
     case 'UserPromptSubmit': return promptState(e.prompt);
     case 'PreToolUse': return toolState(e.tool_name, e.tool_input);
-    case 'PostToolUse':
-      if (bashState(e.tool_input?.command || '') === 'testing' && !testsFailed(e.tool_response)) return 'tests-pass';
+    case 'PostToolUse': {
+      const cmd = e.tool_input?.command || '';
+      if (bashState(cmd) === 'testing' && !testsFailed(e.tool_response)) return 'tests-pass';
+      if (/^git\b/.test(cmd.trim()) && /\bCONFLICT\b/.test(JSON.stringify(e.tool_response || ''))) return 'merge-conflict';
       return 'thinking';
+    }
     case 'PostToolUseFailure': return 'tool-failure';
     case 'SubagentStop': return 'agent-report';
-    case 'Notification': return /permission/i.test((e.notification_type || '') + (e.message || '')) ? 'permission'
-      : /idle|waiting for your input/i.test((e.notification_type || '') + (e.message || '')) ? 'idle' : 'ask';
+    case 'Notification': return /permission/i.test(`${e.notification_type} ${e.message}`) ? 'permission'
+      : /idle|waiting for your input/i.test(`${e.notification_type} ${e.message}`) ? 'idle' : undefined;
     case 'PreCompact': return e.trigger === 'auto' ? 'auto-compact' : 'compacting';
+    case 'Interrupt': return e.reason === 'rewind' ? 'rewind' : 'interrupt';
     case 'Stop': return 'done';
-    case 'StopFailure': { const s = JSON.stringify(e); return /overload/i.test(s) ? 'overloaded' : /limit/i.test(s) ? 'limit-5h' : 'stop-failure'; }
+    case 'StopFailure': return { server_error: 'overloaded' }[e.error] || 'stop-failure';
     case 'SessionEnd': return 'quit';
   }
 }
-module.exports = { stateFor, LABEL, MODE };
+
+module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden };

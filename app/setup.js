@@ -4,7 +4,7 @@ const f = path.join(os.homedir(), '.claude', 'settings.json');
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
 const cmd = `node "${path.join(__dirname, 'clawd-rpc.js')}" hook`;
 s.hooks ??= {};
-for (const ev of ['SessionStart','UserPromptSubmit','PreToolUse','PostToolUse','PostToolUseFailure','Notification','PreCompact','Stop','StopFailure','SubagentStop','SessionEnd']) {
+for (const ev of ['SessionStart','UserPromptSubmit','PreToolUse','PostToolUse','PostToolUseFailure','Notification','PreCompact','Stop','StopFailure','SubagentStop','Interrupt','SessionEnd']) {
   const list = s.hooks[ev] ??= [];
   // async: Claude doesn't wait for the hook. Entries from an older setup get upgraded in place.
   const mine = list.flatMap(g => g.hooks || []).filter(h => (h.command || '').includes('clawd-rpc.js'));

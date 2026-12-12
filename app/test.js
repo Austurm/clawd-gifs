@@ -1,45 +1,61 @@
-const assert = require('assert'), { stateFor } = require('./states');
-const t = (e, s) => assert.strictEqual(stateFor(e), s, JSON.stringify(e));
-const pre = (tool_name, tool_input) => ({ hook_event_name: 'PreToolUse', tool_name, tool_input });
-t(pre('Bash', { command: 'git commit -m x' }), 'git-commit');
-t(pre('Bash', { command: 'cd a && git push origin main' }), 'git-push');
-t(pre('Bash', { command: 'gh pr create' }), 'git-pr');
-t(pre('Bash', { command: 'git status' }), 'git');
-t(pre('Bash', { command: 'npm test' }), 'testing');
-t(pre('Bash', { command: 'npm install react' }), 'download');
-t(pre('Bash', { command: 'docker compose up' }), 'container');
-t(pre('Bash', { command: 'ls -la' }), 'bash');
-t(pre('Bash', { command: 'sleep 100', run_in_background: true }), 'background-task');
-t(pre('Read', { file_path: 'C:/a/report.PDF' }), 'pdf');
-t(pre('Read', { file_path: 'src/app.ts' }), 'reading');
-t(pre('Read', { file_path: 'README.md' }), 'docs-read');
-t(pre('Edit', { file_path: 'C:/p/CLAUDE.md' }), 'memory-write');
-t(pre('Write', { file_path: 'x.py' }), 'writing');
-t(pre('mcp__Claude_Browser__navigate', {}), 'browser');
-t(pre('mcp__computer-use__screenshot', {}), 'screenshot');
-t(pre('mcp__slack__send', {}), 'tools');
-t({ hook_event_name: 'UserPromptSubmit', prompt: '/compact' }, 'compacting');
-t({ hook_event_name: 'SessionStart', source: 'resume' }, 'resume');
-t({ hook_event_name: 'PreCompact', trigger: 'auto' }, 'auto-compact');
-t({ hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash' }, 'permission');
-t({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'pytest' }, tool_response: { stdout: '3 passed' } }, 'tests-pass');
+const assert = require('assert');
+const { stateFor, LABEL, IDLE, HIDDEN } = require('./states');
+const MANIFEST = require('./manifest.json');
+
+// 1. Every GIF is in exactly one group, and every group entry is a real GIF.
+const used = Object.keys(LABEL);
+for (const s of Object.keys(MANIFEST)) {
+  const groups = [used.includes(s) && 'used', IDLE.includes(s) && 'idle', HIDDEN.includes(s) && 'hidden'].filter(Boolean);
+  assert.strictEqual(groups.length, 1, `${s} is in ${groups.length ? groups.join(' + ') : 'no group'}`);
+}
+for (const s of [...used, ...IDLE, ...HIDDEN]) assert.ok(MANIFEST[s], `${s} has no GIF`);
+
+// 2. Every used state has a trigger that actually produces it.
+const pre = (tool_name, tool_input = {}) => ({ hook_event_name: 'PreToolUse', tool_name, tool_input });
+const b = command => pre('Bash', { command });
+const up = prompt => ({ hook_event_name: 'UserPromptSubmit', prompt });
 const post = (command, stdout) => ({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command }, tool_response: { stdout } });
-t(post('pytest', '5 passed, 0 failed in 1.2s'), 'tests-pass');
-t(post('npm test', 'Tests: 12 passed, 12 total'), 'tests-pass');
-t(post('pytest', '3 passed, 2 failed'), 'thinking');
-t(post('npx jest', 'FAIL src/app.test.js'), 'thinking');
-t(post('cargo test', 'test result: FAILED. 1 passed; 1 failed'), 'thinking');
-t(post('npm test', 'Tests: 1 failed, 4 passed'), 'thinking');
-const b = c => pre('Bash', { command: c });
-t(b('ls build/'), 'bash');
-t(b('cd deploy && ls'), 'bash');
-t(b('cat src/make.js'), 'bash');
-t(b('npm run build'), 'build');
-t(b('cd app && npm run build'), 'build');
-t(b('git status && npm test'), 'git');
-t(b('cd web && vercel --prod'), new Date().getDay() === 5 ? 'friday-deploy' : 'deploy');
-t(b('NODE_ENV=test npx jest'), 'testing');
-t(b('C:/tools/git.exe push'), 'git-push');
-t(b('grep -r curl src | head'), 'bash');
-t(b('echo "git push"'), 'bash');
-console.log('all state tests pass');
+const night = new Date().getHours() < 5;
+const SAMPLES = {
+  'session-start': { hook_event_name: 'SessionStart', source: 'startup' }, resume: up('/resume'), clear: up('/clear'),
+  done: { hook_event_name: 'Stop' }, thinking: night ? null : up('hi'), 'night-owl': night ? up('hi') : null,
+  interrupt: { hook_event_name: 'Interrupt', reason: 'stop' }, rewind: { hook_event_name: 'Interrupt', reason: 'rewind' },
+  compacting: up('/compact'), 'auto-compact': { hook_event_name: 'PreCompact', trigger: 'auto' },
+  'model-switch': up('/model'), 'fast-mode': up('/fast'), login: up('/login'),
+  bash: b('ls -la'), 'background-task': pre('Bash', { command: 'sleep 9', run_in_background: true }), git: b('git status'),
+  'git-commit': b('git commit -m x'), 'git-push': b('git push'), 'git-pr': b('gh pr create'), 'ci-pipeline': b('gh run list'),
+  'merge-conflict': post('git merge main', 'CONFLICT (content): Merge conflict in a.js'),
+  testing: b('npm test'), 'tests-pass': post('pytest', '5 passed, 0 failed'), lint: b('npx eslint .'), build: b('npm run build'),
+  deploy: b('vercel --prod'), container: b('docker ps'), database: b('psql -c "select 1"'), download: b('npm install react'),
+  'api-request': b('curl https://x'), benchmark: b('hyperfine "node a.js"'), security: b('npm audit'), 'code-review': b('git diff'),
+  reading: pre('Read', { file_path: 'a.js' }), 'docs-read': pre('Read', { file_path: 'README.md' }), pdf: pre('Read', { file_path: 'a.pdf' }),
+  excel: pre('Read', { file_path: 'a.csv' }), powerpoint: pre('Read', { file_path: 'a.pptx' }), video: pre('Read', { file_path: 'a.mp4' }),
+  'paste-image': pre('Read', { file_path: 'a.png' }), writing: pre('Write', { file_path: 'a.js' }),
+  'memory-write': pre('Edit', { file_path: 'C:/p/CLAUDE.md' }), search: pre('WebSearch'), 'web-fetch': pre('WebFetch'),
+  browser: pre('mcp__Claude_Browser__navigate'), screenshot: pre('mcp__computer-use__screenshot'), tools: pre('mcp__slack__send'),
+  skills: pre('Skill'), 'todo-list': pre('TodoWrite'), 'mode-plan': pre('EnterPlanMode'), 'scheduled-task': pre('CronCreate'),
+  'agent-spawn': pre('Agent'), 'agent-report': { hook_event_name: 'SubagentStop' }, ask: pre('AskUserQuestion'),
+  permission: { hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash' },
+  'tool-failure': { hook_event_name: 'PostToolUseFailure' }, 'stop-failure': { hook_event_name: 'StopFailure', error: 'unknown' },
+  overloaded: { hook_event_name: 'StopFailure', error: 'server_error' },
+};
+// agent, agents and agent-merge come from counting in clawd-rpc.js (tested with the fake Discord), not from stateFor
+for (const s of ['agent', 'agents', 'agent-merge']) SAMPLES[s] = null;
+for (const s of used) {
+  if (!(s in SAMPLES)) assert.fail(`no sample trigger for used state ${s}`);
+  if (SAMPLES[s]) assert.strictEqual(stateFor(SAMPLES[s]), s, `trigger for ${s}`);
+}
+
+// 3. A few edge cases.
+const t = (e, s) => assert.strictEqual(stateFor(e), s, JSON.stringify(e));
+t(b('ls build/'), 'bash'); t(b('cd app && npm test'), 'testing'); t(b('python -m pytest'), 'testing'); t(b('git merge main'), 'git');
+t(post('pytest', '3 passed, 2 failed'), 'thinking'); t(post('git merge main', 'Fast-forward'), 'thinking');
+t(pre('Grep'), 'reading'); t(pre('ExitPlanMode'), 'mode-plan'); t(up('/effort max'), night ? 'night-owl' : 'thinking');
+t({ hook_event_name: 'Notification', message: 'Claude is waiting for your input' }, 'idle');
+t({ hook_event_name: 'Notification', message: 'Signed in' }, undefined);
+// 4. Nothing reachable is hidden.
+const { isHidden } = require('./states');
+for (const e of Object.values(SAMPLES).filter(Boolean)) assert.ok(!isHidden(stateFor(e)));
+
+t({ hook_event_name: 'StopFailure', error: 'rate_limit' }, 'stop-failure');
+console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

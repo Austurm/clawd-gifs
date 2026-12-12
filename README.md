@@ -56,7 +56,7 @@ Start a Claude Code session. Clawd appears on your status within a few seconds. 
 - Reading, writing or searching code
 - Running commands, tests, git or installs
 - Subagents, tool failures, permission prompts
-- Thinking and finishing, then random idle animations after about 20 seconds
+- Thinking and finishing, then random idle animations after about a minute
 
 When you close Claude Code, the status clears within a few seconds.
 
@@ -64,7 +64,7 @@ When you close Claude Code, the status clears within a few seconds.
 
 - **Nothing shows:** make sure the Discord desktop app is open and activity sharing is on.
 - **Blank picture:** Discord loads each GIF the first time it's needed, so a state can look blank briefly. It should fill in after a moment.
-- **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, the status clears after 10 minutes without Claude activity.
+- **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, the status stays until you restart Discord, because the closed-Claude check only runs on Windows.
 - **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore your backup.
 
 ## Credits

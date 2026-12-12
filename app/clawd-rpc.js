@@ -4,14 +4,13 @@
 //   node clawd-rpc.js daemon   (started automatically by the first hook)
 const net = require('net'), http = require('http'), path = require('path'), { spawn } = require('child_process');
 const cfg = require('./config.json');
-const PORT = 47123, IDLE_AFTER = +process.env.CLAWD_IDLE_AFTER || 20000, MIN_GAP = +(process.env.CLAWD_GAP ?? 4000); // Discord allows ~5 updates / 20s
+const PORT = +process.env.CLAWD_PORT || 47123, IDLE_AFTER = +process.env.CLAWD_IDLE_AFTER || 60000, MIN_GAP = +(process.env.CLAWD_GAP ?? 4000); // Discord allows ~5 updates / 20s
 
-const { stateFor, LABEL, MODE } = require('./states');
+const { stateFor, LABEL, IDLE, isHidden } = require('./states');
 const MANIFEST = require('./manifest.json');
-// States with no real trigger (weather, music, moods...) become the idle shuffle pool.
-const IDLE_POOL = Object.keys(MANIFEST).filter(s => !LABEL[s] && !s.startsWith('mode-') || s === 'idle');
+const IDLE_POOL = IDLE.filter(s => MANIFEST[s]);
 // Closing Claude doesn't always send SessionEnd, so quit after this long with no hook events at all.
-const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 10 * 60000);
+const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 0); // 0 = off: stay until Claude closes
 const IDLE_SHUFFLE = +process.env.CLAWD_SHUFFLE || 30000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -27,7 +26,7 @@ if (process.argv[2] === 'hook') {
   let raw = ''; process.stdin.on('data', d => raw += d).on('end', () => {
     let e = {}; try { e = JSON.parse(raw); } catch {}
     const state = stateFor(e); if (!state) return;
-    const body = JSON.stringify({ state, t, mode: e.permission_mode, project: path.basename(e.cwd || ''), session: e.session_id });
+    const body = JSON.stringify({ state, t, mode: e.permission_mode, project: path.basename(e.cwd || ''), session: e.session_id, ev: e.hook_event_name, aid: e.agent_id });
     post(body, ok => { if (ok || state === 'quit') return;
       // No daemon yet: start one and hand it this event directly, so nothing waits.
       spawn(process.execPath, [__filename, 'daemon', body], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); });
@@ -35,11 +34,11 @@ if (process.argv[2] === 'hook') {
 } else if (process.argv[2] === 'daemon') daemon();
 
 function daemon() {
-  let sock = null, ready = false, cur = { state: 'hello', project: '' }, img = 'hello-1', lastSent = 0, timer, idleTimer;
+  let sock = null, ready = false, cur = { state: 'session-start', project: '' }, img = 'session-start-1', lastSent = 0, timer, idleTimer;
   const sessions = new Set(), start = Date.now(); let lastEvent = Date.now();
-  setInterval(() => { if (Date.now() - lastEvent > QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
+  if (QUIT_AFTER) setInterval(() => { if (Date.now() - lastEvent > QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
   // Fast path: poll known claude.exe PIDs with signal 0 every 1ms (microseconds each).
-  // tasklist (~100ms) only runs every 2s, or when no PIDs are left, so it never runs back-to-back.
+  // tasklist (~100ms) only runs every 0.2s, or when no PIDs are left, so it never runs back-to-back.
   let sawClaude = false, pids = new Set(), scanning = false, lastScan = 0;
   const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
   const scan = cb => { scanning = true;
@@ -54,7 +53,7 @@ function daemon() {
     for (const p of pids) if (!alive(p)) pids.delete(p);
     const now = Date.now();
     if (scanning) return setTimeout(loop, 1);
-    if (now - lastScan > 2000 || (pids.size === 0 && sawClaude)) {
+    if (now - lastScan > 200 || (pids.size === 0 && sawClaude)) {
       lastScan = now;
       return scan(() => { if (sawClaude && pids.size === 0) return shutdown(); setTimeout(loop, 1); });
     }
@@ -64,7 +63,7 @@ function daemon() {
   const pipe = i => process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : `${process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || '/tmp'}/discord-ipc-${i}`;
 
   function connect(i = +process.env.CLAWD_PIPE || 0) {
-    if (i > 9) return setTimeout(connect, 15000);
+    if (i > 9) return setTimeout(connect, 1000);
     const s = net.connect(pipe(i));
     let buf = Buffer.alloc(0), opened = false;
     s.on('connect', () => { opened = true; s.write(frame(0, { v: 1, client_id: cfg.clientId })); });
@@ -75,7 +74,7 @@ function daemon() {
         if (m.evt === 'READY') { sock = s; ready = true; push(true); }
       } });
     s.on('error', () => { if (!opened) connect(i + 1); });
-    s.on('close', () => { if (sock === s) { sock = null; ready = false; } if (opened) setTimeout(connect, 5000); });
+    s.on('close', () => { if (sock === s) { sock = null; ready = false; } if (opened) setTimeout(connect, 1000); });
   }
 
   function push(force) {
@@ -89,13 +88,27 @@ function daemon() {
   }
 
   let lastT = 0;
+  // Subagents by agent_id: one busy shows 'agent', two or more 'agents', and when the last of several stops, 'agent-merge'.
+  const subagents = new Set(); let peak = 0;
+  function track(m) {
+    if (m.ev === 'Stop') { subagents.clear(); peak = 0; return m.state; } // reset every reply so nothing gets stuck
+    if (m.ev === 'SubagentStop') {
+      if (m.aid) subagents.delete(m.aid);
+      if (!subagents.size && peak >= 2) { peak = 0; return 'agent-merge'; }
+      return m.state;
+    }
+    if (m.aid) { subagents.add(m.aid); peak = Math.max(peak, subagents.size); return subagents.size >= 2 ? 'agents' : 'agent'; }
+    return m.state;
+  }
   function handle(m) {
     if (!m || typeof m.state !== 'string') return;
     lastEvent = Date.now();
+    m.state = track(m);
     if (m.t) { if (m.t < lastT) return; lastT = m.t; } // a slower hook from an earlier event
     if (m.state === 'quit') { sessions.delete(m.session); clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
     sessions.add(m.session); set(m.state, m); clearTimeout(idleTimer);
-    if (m.state === 'done' || m.state === 'idle') idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
+    // Claude's turn is over (finished, or stopped by an error): go idle after IDLE_AFTER.
+    if (['done', 'idle', 'stop-failure', 'overloaded'].includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
   }
 
   http.createServer((req, res) => {
@@ -112,8 +125,8 @@ function daemon() {
 
   // New state -> random loop variant of it, unless the same state is already showing.
   function set(state, m = {}) {
+    const n = MANIFEST[state]; if (!n || isHidden(state)) return; // unknown or hidden art: ignore entirely
     const prev = cur.state; cur = { state, project: m.project ?? cur.project, mode: m.mode ?? cur.mode };
-    const n = MANIFEST[state]; if (!n) return;
     if (state !== prev || !img.startsWith(state + '-')) img = `${state}-${1 + Math.floor(Math.random() * n)}`;
     push();
   }
