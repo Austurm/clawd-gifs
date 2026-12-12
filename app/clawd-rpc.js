@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// Claude Code -> Discord Rich Presence with Clawd GIFs. Zero deps.
+//   node clawd-rpc.js hook     (Claude Code hook: reads event JSON on stdin)
+//   node clawd-rpc.js daemon   (started automatically by the first hook)
+const net = require('net'), http = require('http'), path = require('path'), { spawn } = require('child_process');
+const cfg = require('./config.json');
+const PORT = 47123, IDLE_AFTER = +process.env.CLAWD_IDLE_AFTER || 20000, MIN_GAP = +(process.env.CLAWD_GAP ?? 4000); // Discord allows ~5 updates / 20s
+
+const { stateFor, LABEL, MODE } = require('./states');
+const MANIFEST = require('./manifest.json');
+// States with no real trigger (weather, music, moods...) become the idle shuffle pool.
+const IDLE_POOL = Object.keys(MANIFEST).filter(s => !LABEL[s] && !s.startsWith('mode-') || s === 'idle');
+// Closing Claude doesn't always send SessionEnd, so quit after this long with no hook events at all.
+const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 10 * 60000);
+const IDLE_SHUFFLE = +process.env.CLAWD_SHUFFLE || 30000;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+if (process.argv[2] === 'hook') {
+  let raw = ''; process.stdin.on('data', d => raw += d).on('end', () => {
+    let e = {}; try { e = JSON.parse(raw); } catch {}
+    const state = stateFor(e); if (!state) return;
+    const body = JSON.stringify({ state, mode: e.permission_mode, project: path.basename(e.cwd || ''), session: e.session_id });
+    const send = cb => { const r = http.request({ host: '127.0.0.1', port: PORT, method: 'POST', timeout: 1500 }, res => { res.resume(); cb && cb(true); });
+      r.on('error', () => cb && cb(false)).on('timeout', () => r.destroy()); r.end(body); };
+    send(ok => { if (ok || state === 'quit') return;
+      spawn(process.execPath, [__filename, 'daemon'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      setTimeout(() => send(), 800); });
+  });
+} else if (process.argv[2] === 'daemon') daemon();
+
+function daemon() {
+  let sock = null, ready = false, cur = { state: 'hello', project: '' }, img = 'hello-1', lastSent = 0, timer, idleTimer;
+  const sessions = new Set(), start = Date.now(); let lastEvent = Date.now();
+  setInterval(() => { if (Date.now() - lastEvent > QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
+  // Fast path: poll known claude.exe PIDs with signal 0 every 1ms (microseconds each).
+  // tasklist (~100ms) only runs every 2s, or when no PIDs are left, so it never runs back-to-back.
+  let sawClaude = false, pids = new Set(), scanning = false, lastScan = 0;
+  const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const scan = cb => { scanning = true;
+    require('child_process').exec('tasklist /FI "IMAGENAME eq claude.exe" /FO CSV /NH', { windowsHide: true }, (err, out) => {
+      scanning = false;
+      if (!err) for (const m of out.matchAll(/"claude\.exe","(\d+)"/gi)) pids.add(+m[1]);
+      if (pids.size) sawClaude = true;
+      cb();
+    });
+  };
+  const loop = () => {
+    for (const p of pids) if (!alive(p)) pids.delete(p);
+    const now = Date.now();
+    if (scanning) return setTimeout(loop, 1);
+    if (now - lastScan > 2000 || (pids.size === 0 && sawClaude)) {
+      lastScan = now;
+      return scan(() => { if (sawClaude && pids.size === 0) return shutdown(); setTimeout(loop, 1); });
+    }
+    setTimeout(loop, 1);
+  };
+  if (process.platform === 'win32') loop();
+  const frame = (op, d) => { const j = Buffer.from(JSON.stringify(d)); const h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(j.length, 4); return Buffer.concat([h, j]); };
+  const pipe = i => process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : `${process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || '/tmp'}/discord-ipc-${i}`;
+
+  function connect(i = +process.env.CLAWD_PIPE || 0) {
+    if (i > 9) return setTimeout(connect, 15000);
+    const s = net.connect(pipe(i));
+    let buf = Buffer.alloc(0), opened = false;
+    s.on('connect', () => { opened = true; s.write(frame(0, { v: 1, client_id: cfg.clientId })); });
+    s.on('data', d => { buf = Buffer.concat([buf, d]);
+      while (buf.length >= 8 && buf.length >= 8 + buf.readInt32LE(4)) {
+        const len = buf.readInt32LE(4); let m = {};
+        try { m = JSON.parse(buf.subarray(8, 8 + len)); } catch {} buf = buf.subarray(8 + len);
+        if (m.evt === 'READY') { sock = s; ready = true; push(true); }
+      } });
+    s.on('error', () => { if (!opened) connect(i + 1); });
+    s.on('close', () => { if (sock === s) { sock = null; ready = false; } if (opened) setTimeout(connect, 5000); });
+  }
+
+  function push(force) {
+    if (!ready) return;
+    const wait = MIN_GAP - (Date.now() - lastSent);
+    if (wait > 0 && !force) { clearTimeout(timer); timer = setTimeout(() => push(true), wait); return; }
+    lastSent = Date.now();
+    sock.write(frame(1, { cmd: 'SET_ACTIVITY', nonce: String(lastSent), args: { pid: process.pid, activity: {
+      details: LABEL[cur.state] || 'Idle', timestamps: { start },
+      assets: { large_image: `${cfg.baseUrl}/${img}.gif`, large_text: 'Clawd · Claude Code' } } } }));
+  }
+
+  http.createServer((req, res) => { let b = ''; req.on('data', d => b += d).on('end', () => {
+    res.end(); let m; try { m = JSON.parse(b); } catch { return; }
+    lastEvent = Date.now();
+    if (m.state === 'quit') { sessions.delete(m.session); clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
+    else { sessions.add(m.session); set(m.state, m); clearTimeout(idleTimer);
+      if (m.state === 'done' || m.state === 'idle') idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER); }
+  }); }).on('error', () => process.exit(0)).listen(PORT, '127.0.0.1'); // port taken = daemon already running
+
+  // New state -> random loop variant of it, unless the same state is already showing.
+  function set(state, m = {}) {
+    const prev = cur.state; cur = { state, project: m.project ?? cur.project, mode: m.mode ?? cur.mode };
+    const n = MANIFEST[state]; if (!n) return;
+    if (state !== prev || !img.startsWith(state + '-')) img = `${state}-${1 + Math.floor(Math.random() * n)}`;
+    push();
+  }
+  function goIdle() { const s = pick(IDLE_POOL); cur.state = 'idle'; img = `${s}-${1 + Math.floor(Math.random() * MANIFEST[s])}`; push(); idleTimer = setTimeout(goIdle, IDLE_SHUFFLE); }
+
+  function shutdown() { if (ready) sock.write(frame(1, { cmd: 'SET_ACTIVITY', nonce: 'x', args: { pid: process.pid } })); setTimeout(() => process.exit(0), 300); }
+  connect();
+}

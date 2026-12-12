@@ -1,6 +1,6 @@
 # Clawd GIFs for Discord Rich Presence
 
-Animated Clawd pictures for your Discord status while using [Claude Code](https://claude.com/claude-code). Every state has one or more animation versions, stored in [`v3/`](v3/).
+Animated Clawd pictures for your Discord status while using [Claude Code](https://claude.com/claude-code). Every state has one or more animation versions, stored in [`v3/`](v3/). The program that shows them is in [`app/`](app/).
 
 | Thinking | Running commands | Writing code | Finished |
 |:---:|:---:|:---:|:---:|
@@ -23,8 +23,12 @@ Animated Clawd pictures for your Discord status while using [Claude Code](https:
 2. Name it something like `Clawd`. Discord shows this name after "Playing", so the status reads "Playing Clawd".
 3. On the **General Information** page, copy the **Application ID**.
 
-### 2. Point the program at the GIFs
-Open the program's `config.json` and set:
+### 2. Download the program
+1. On this page, click **Code → Download ZIP** and unzip it.
+2. Move the `app` folder somewhere permanent, for example `Documents\clawd-rpc`. Claude Code runs it from there, so don't delete or move it later.
+
+### 3. Add your Application ID
+Open `app/config.json` and replace `YOUR_APPLICATION_ID` with the ID from step 1:
 
 ```json
 {
@@ -33,21 +37,21 @@ Open the program's `config.json` and set:
 }
 ```
 
-Use the Application ID from step 1 for `clientId`. Keep `baseUrl` as shown to use these GIFs.
+Leave `baseUrl` as it is to use the GIFs from this repo.
 
-### 3. Install the hooks
-Open a terminal in the program folder and run:
+### 4. Install the hooks
+Open a terminal in the `app` folder and run:
 
 ```powershell
 node setup.js
 ```
 
-This adds Clawd's hooks to your Claude Code settings (`~/.claude/settings.json`). A backup is not made automatically, so copy that file first if you want one.
+This adds Clawd's hooks to your Claude Code settings (`~/.claude/settings.json`). It doesn't make a backup, so copy that file first if you want one. Running it again is safe and won't add duplicates.
 
-### 4. Turn on activity sharing in Discord
+### 5. Turn on activity sharing in Discord
 Go to **Settings → Activity Privacy** and turn on **Share your detected activities**.
 
-### 5. Use Claude Code
+### 6. Use Claude Code
 Start a Claude Code session. Clawd appears on your status within a few seconds. It changes with what Claude is doing:
 - Reading, writing or searching code
 - Running commands, tests, git or installs
@@ -60,7 +64,7 @@ When you close Claude Code, the status clears within a few seconds.
 
 - **Nothing shows:** make sure the Discord desktop app is open and activity sharing is on.
 - **Blank picture:** Discord loads each GIF the first time it's needed, so a state can look blank briefly. It should fill in after a moment.
-- **Status stays after closing Claude:** Discord can take a few seconds to clear. If it sticks, restart Discord.
+- **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, the status clears after 10 minutes without Claude activity.
 - **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore your backup.
 
 ## Credits
