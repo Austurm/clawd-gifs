@@ -21,22 +21,27 @@ const LABEL = {
 };
 const MODE = { plan: 'mode-plan', acceptEdits: 'mode-edit', bypassPermissions: 'mode-auto', auto: 'mode-auto', default: 'mode-default' };
 
+// Only the program and its first word count, per segment ("ls build/" is plain bash, "npm run build" is a build).
+const BASH_RULES = [
+  [/^git commit\b/, 'git-commit'], [/^git push\b/, 'git-push'], [/^gh pr\b/, 'git-pr'], [/^gh (run|workflow)\b/, 'ci-pipeline'],
+  [/^git (merge|rebase)\b/, 'merge-conflict'], [/^git\b/, 'git'],
+  [/^(pytest|jest|vitest|mocha|phpunit|rspec)\b|^(go|cargo|dotnet) test\b|^(npm|pnpm|yarn|bun) (run )?test\b|^npx (jest|vitest|mocha)\b/, 'testing'],
+  [/^(eslint|prettier|ruff|flake8|pylint|biome)\b|^cargo clippy\b|^(npm|pnpm|yarn|bun) (run )?lint\b|^npx (eslint|prettier|biome)\b/, 'lint'],
+  [/^(docker|podman|kubectl|docker-compose)\b/, 'container'],
+  [/^(vercel|netlify|wrangler)\b|^fly deploy\b|^(npm|pnpm|yarn|bun) (run )?deploy\b/, 'deploy'],
+  [/^(tsc|webpack|make|gradle|gradlew|mvn|msbuild)\b|^(cargo|dotnet|go) build\b|^vite build\b|^(npm|pnpm|yarn|bun) (run )?build\b/, 'build'],
+  [/^(psql|mysql|sqlite3?|mongosh|redis-cli|prisma)\b/, 'database'],
+  [/^(npm|pnpm|yarn|bun|pip3?|uv|cargo|winget|brew|apt|apt-get|choco) (i|install|add)\b|^(wget|git clone)\b/, 'download'],
+  [/^(curl|invoke-restmethod|invoke-webrequest|irm|iwr)\b/, 'api-request'],
+];
 function bashState(cmd, bg) {
-  const c = ' ' + cmd;
-  if (/\bgit\s+commit\b/.test(c)) return 'git-commit';
-  if (/\bgit\s+push\b/.test(c)) return 'git-push';
-  if (/\bgh\s+pr\b/.test(c)) return 'git-pr';
-  if (/\bgh\s+(run|workflow)\b/.test(c)) return 'ci-pipeline';
-  if (/\bgit\s+(merge|rebase)\b/.test(c)) return 'merge-conflict';
-  if (/\bgit\b/.test(c)) return 'git';
-  if (/\b(pytest|jest|vitest|mocha|go test|cargo test|npm (run )?test|pnpm (run )?test|yarn test|bun test|phpunit|rspec)\b/.test(c)) return 'testing';
-  if (/\b(eslint|prettier|ruff|flake8|pylint|clippy|biome|lint)\b/.test(c)) return 'lint';
-  if (/\b(docker|podman|kubectl|compose)\b/.test(c)) return 'container';
-  if (/\b(deploy|vercel|netlify|fly deploy|wrangler)\b/.test(c)) return new Date().getDay() === 5 ? 'friday-deploy' : 'deploy';
-  if (/\b(build|tsc|webpack|vite build|cargo build|make|gradle|mvn|msbuild|dotnet build)\b/.test(c)) return 'build';
-  if (/\b(psql|mysql|sqlite3?|mongosh|redis-cli|prisma)\b/.test(c)) return 'database';
-  if (/\b(npm|pnpm|yarn|pip|uv|cargo|winget|brew|apt)\s+(i|install|add)\b|\b(wget|git clone)\b/.test(c)) return 'download';
-  if (/\bcurl\b|Invoke-RestMethod|Invoke-WebRequest/.test(c)) return 'api-request';
+  const ENV = /^(\w+=\S*\s+)+/, PREFIX = /^(sudo|time|env|npx --yes|exec)\s+/;
+  for (const raw of cmd.split(/&&|\|\||[;|\n]/)) {
+    let seg = raw.trim().replace(ENV, '').replace(PREFIX, '').replace(/^\.\/|^\S*[\\/](?=\S+\s|\S+$)/, '').toLowerCase();
+    seg = seg.replace(/^(\S+)\.(exe|cmd|bat)\b/, '$1');
+    for (const [re, state] of BASH_RULES) if (re.test(seg))
+      return state === 'deploy' && new Date().getDay() === 5 ? 'friday-deploy' : state;
+  }
   return bg ? 'background-task' : 'bash';
 }
 

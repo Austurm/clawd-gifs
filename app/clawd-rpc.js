@@ -15,16 +15,22 @@ const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 10 * 60000);
 const IDLE_SHUFFLE = +process.env.CLAWD_SHUFFLE || 30000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+// Requests must carry this header: browsers can't add it without a CORS preflight, which the daemon never grants.
+const HEADERS = { 'x-clawd': '1', 'content-type': 'application/json' };
+function post(body, cb) {
+  const r = http.request({ host: '127.0.0.1', port: PORT, method: 'POST', headers: HEADERS, timeout: 1500 }, res => { res.resume(); cb(res.statusCode === 204); });
+  r.on('error', () => cb(false)).on('timeout', () => r.destroy()); r.end(body);
+}
+
 if (process.argv[2] === 'hook') {
+  const t = Date.now(); // event time: async hooks can finish out of order
   let raw = ''; process.stdin.on('data', d => raw += d).on('end', () => {
     let e = {}; try { e = JSON.parse(raw); } catch {}
     const state = stateFor(e); if (!state) return;
-    const body = JSON.stringify({ state, mode: e.permission_mode, project: path.basename(e.cwd || ''), session: e.session_id });
-    const send = cb => { const r = http.request({ host: '127.0.0.1', port: PORT, method: 'POST', timeout: 1500 }, res => { res.resume(); cb && cb(true); });
-      r.on('error', () => cb && cb(false)).on('timeout', () => r.destroy()); r.end(body); };
-    send(ok => { if (ok || state === 'quit') return;
-      spawn(process.execPath, [__filename, 'daemon'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-      setTimeout(() => send(), 800); });
+    const body = JSON.stringify({ state, t, mode: e.permission_mode, project: path.basename(e.cwd || ''), session: e.session_id });
+    post(body, ok => { if (ok || state === 'quit') return;
+      // No daemon yet: start one and hand it this event directly, so nothing waits.
+      spawn(process.execPath, [__filename, 'daemon', body], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); });
   });
 } else if (process.argv[2] === 'daemon') daemon();
 
@@ -54,7 +60,6 @@ function daemon() {
     }
     setTimeout(loop, 1);
   };
-  if (process.platform === 'win32') loop();
   const frame = (op, d) => { const j = Buffer.from(JSON.stringify(d)); const h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(j.length, 4); return Buffer.concat([h, j]); };
   const pipe = i => process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : `${process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || '/tmp'}/discord-ipc-${i}`;
 
@@ -83,13 +88,27 @@ function daemon() {
       assets: { large_image: `${cfg.baseUrl}/${img}.gif`, large_text: 'Clawd · Claude Code' } } } }));
   }
 
-  http.createServer((req, res) => { let b = ''; req.on('data', d => b += d).on('end', () => {
-    res.end(); let m; try { m = JSON.parse(b); } catch { return; }
+  let lastT = 0;
+  function handle(m) {
+    if (!m || typeof m.state !== 'string') return;
     lastEvent = Date.now();
+    if (m.t) { if (m.t < lastT) return; lastT = m.t; } // a slower hook from an earlier event
     if (m.state === 'quit') { sessions.delete(m.session); clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
-    else { sessions.add(m.session); set(m.state, m); clearTimeout(idleTimer);
-      if (m.state === 'done' || m.state === 'idle') idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER); }
-  }); }).on('error', () => process.exit(0)).listen(PORT, '127.0.0.1'); // port taken = daemon already running
+    sessions.add(m.session); set(m.state, m); clearTimeout(idleTimer);
+    if (m.state === 'done' || m.state === 'idle') idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
+  }
+
+  http.createServer((req, res) => {
+    if (req.method !== 'POST' || req.headers.origin || req.headers['x-clawd'] !== '1') { res.writeHead(403); return res.end(); }
+    let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); }).on('end', () => {
+      res.writeHead(204); res.end(); let m; try { m = JSON.parse(b); } catch { return; } handle(m);
+    });
+  }).on('error', () => { // port taken = another daemon won the race: pass our first event to it, then quit
+    if (process.argv[3]) post(process.argv[3], () => process.exit(0)); else process.exit(0);
+  }).listen(PORT, '127.0.0.1', () => { // we're the only daemon: now it's safe to talk to Discord
+    try { handle(JSON.parse(process.argv[3] || 'null')); } catch {}
+    connect(); if (process.platform === 'win32') loop();
+  });
 
   // New state -> random loop variant of it, unless the same state is already showing.
   function set(state, m = {}) {
@@ -101,5 +120,4 @@ function daemon() {
   function goIdle() { const s = pick(IDLE_POOL); cur.state = 'idle'; img = `${s}-${1 + Math.floor(Math.random() * MANIFEST[s])}`; push(); idleTimer = setTimeout(goIdle, IDLE_SHUFFLE); }
 
   function shutdown() { if (ready) sock.write(frame(1, { cmd: 'SET_ACTIVITY', nonce: 'x', args: { pid: process.pid } })); setTimeout(() => process.exit(0), 300); }
-  connect();
 }
