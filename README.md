@@ -10,8 +10,6 @@ Animated Clawd pictures for your Discord status while using [Claude Code](https:
 
 `<state>-<n>.gif`, for example `thinking-1.gif` or `bash-2.gif`. The state matches a Claude Code action, and `n` is one of its variants. Every file is 512×512 with a transparent background, and the whole scene fits inside the frame.
 
-Older versions: `v2/` has the same animations cropped into two halves. Use it only if you want the old look.
-
 ## Tutorial: show Clawd on your Discord status
 
 ### What you need
@@ -64,7 +62,6 @@ When you close Claude Code, the status clears within a few seconds.
 - **Blank picture:** Discord loads each GIF the first time it's needed, so a state can look blank briefly. It should fill in after a moment.
 - **Status stays after closing Claude:** Discord can take a few seconds to clear. If it sticks, restart Discord.
 - **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore your backup.
-- **Want the old cropped look:** change `/v3` to `/v2` in `baseUrl`.
 
 ## Credits
 
