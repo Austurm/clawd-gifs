@@ -4,13 +4,13 @@ Shows what Claude Code is doing on your Discord profile, with one of 129 pixel a
 
 ![A Discord status card cycling through Thinking, Reading files, Running tests, Tests passing, Pushing and Finished a task](assets/banner.gif)
 
-[Set it up](#tutorial-show-clawd-on-your-discord-status) or [see every animation and when it shows](https://austurm.github.io/clawd-gifs/).
+[Set it up](#set-it-up) or [see every animation and when it shows](https://austurm.github.io/clawd-gifs/).
 
 ## How it works
 
 Claude Code runs a small hook on each action. The hook tells a background Node program what happened, and that program sets your Discord status: an animation from [`v3/`](v3/) plus a line like "Running tests". After a minute without activity it shuffles idle animations, and it clears when you close Claude Code. No dependencies, nothing to keep running yourself.
 
-## Tutorial: show Clawd on your Discord status
+## Set it up
 
 ### What you need
 - The **Discord desktop app** (the browser version can't show this status).

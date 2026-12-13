@@ -108,7 +108,7 @@ footer p{max-width:70ch;margin:0 0 8px}
   <div>
     <h1>Clawd on your Discord status</h1>
     <p class="lede">While you use <strong>Claude Code</strong>, your Discord profile shows what Claude is doing, with one of ${all.length} pixel animations. Below is every one of them and the text Discord shows next to it.</p>
-    <a class="cta" href="https://github.com/Austurm/clawd-gifs#tutorial-show-clawd-on-your-discord-status">Set it up on your Discord</a>
+    <a class="cta" href="https://github.com/Austurm/clawd-gifs#set-it-up">Set it up on your Discord</a>
     <p class="small">Free and open source. Needs the Discord desktop app and Node.js.</p>
   </div>
   <div class="hero" aria-label="Example Discord status">
