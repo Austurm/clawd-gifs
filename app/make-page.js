@@ -3,26 +3,169 @@
 const fs = require('fs'), path = require('path');
 const { LABEL, IDLE, HIDDEN } = require('./states'), M = require('./manifest.json');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const card = s => {
-  const d = LABEL[s] ? esc(LABEL[s]) : IDLE.includes(s) ? 'Plays in the idle shuffle' : 'Never shown';
-  const imgs = Array.from({ length: M[s] }, (_, i) => `<img loading="lazy" src="v3/${esc(s)}-${i + 1}.gif" alt="${esc(s)}">`).join('');
-  return `<section><h3>${esc(s)} <small>(${M[s]} variant${M[s] > 1 ? 's' : ''})</small></h3><p>${d}</p><div class="imgs">${imgs}</div></section>`;
-};
+
 const all = Object.keys(M).sort();
-const groups = [
-  ['Used', 'Shown when Claude does something specific. The text is what Discord shows.', all.filter(s => LABEL[s])],
-  ['Idle', 'Shuffled about every 30 seconds after Claude finishes.', all.filter(s => IDLE.includes(s))],
-  ['Not shown anywhere', 'Don\'t fit anything, so they are never used.', all.filter(s => HIDDEN.includes(s))],
-];
-const variants = list => list.reduce((n, s) => n + M[s], 0);
-const nav = groups.map((g, i) => `<a href="#g${i}">${g[0]} (${g[2].length})</a>`).join(' · ');
-const cards = `<nav>${nav}</nav>` + groups.map((g, i) =>
-  `<h2 id="g${i}">${g[0]} <small>${g[2].length} states, ${variants(g[2])} variants</small></h2><p class="lead">${g[1]}</p>${g[2].map(card).join('')}`).join('');
-const n = all.length;
-const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Clawd Rich Presence: all ${n} states</title><style>
-body{font-family:system-ui,sans-serif;background:#1e1f22;color:#dbdee1;margin:24px}h1{font-size:22px}h2{font-size:19px;margin:32px 0 2px;padding-top:8px;border-top:2px solid #5865f2}nav{margin:8px 0 4px}nav a{color:#00a8fc;text-decoration:none}.lead{color:#949ba4;margin:0 0 6px}section{border-bottom:1px solid #3f4147;padding:10px 0}
-h3{margin:0;font-size:15px;font-family:monospace}small{color:#949ba4;font-weight:normal}p{margin:4px 0 8px;color:#b5bac1;font-size:14px}
-.imgs{display:flex;flex-wrap:wrap;gap:8px}img{width:192px;height:192px;background:#2b2d31;border-radius:6px;image-rendering:pixelated;object-fit:contain}</style></head>
-<body><h1>All ${n} Clawd states</h1><p>Every Clawd animation used by the <a href="https://github.com/Austurm/clawd-gifs">Clawd Discord Rich Presence</a> for Claude Code, and when it shows.</p>${cards}</body></html>`;
+const group = s => LABEL[s] ? 'used' : IDLE.includes(s) ? 'idle' : 'hidden';
+const GROUPS = {
+  used: ['Used', 'Shows when Claude does something specific.'],
+  idle: ['Idle', 'Shuffled after Claude has been quiet for a minute.'],
+  hidden: ['Not shown', 'Don’t match anything Claude does, so they never appear.'],
+};
+const status = s => LABEL[s] || (group(s) === 'idle' ? 'Idle' : 'Never shown');
+const count = g => all.filter(s => group(s) === g).length;
+
+const tile = s => {
+  const n = M[s], g = group(s);
+  const variants = n > 1 ? `<div class="variants" role="group" aria-label="Variants of ${esc(s)}">${
+    Array.from({ length: n }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="${i === 0}" aria-label="Variant ${i + 1}">${i + 1}</button>`).join('')}</div>` : '';
+  return `<li class="tile" data-group="${g}" data-name="${esc(s)}" data-text="${esc(status(s).toLowerCase())}">
+<div class="card"><img loading="lazy" width="512" height="170" src="v3/${esc(s)}-1.gif" alt="${esc(s)} animation">
+<div class="playing">Playing</div><strong>Clawd</strong><span>${esc(status(s))}</span></div>
+<div class="meta"><code>${esc(s)}</code>${variants}</div></li>`;
+};
+
+// States the hero card cycles through: a believable Claude Code session.
+const HERO = ['session-start', 'thinking', 'reading', 'writing', 'testing', 'tests-pass', 'git-commit', 'git-push', 'done', 'idle-walk']
+  .filter(s => M[s]).map(s => ({ s, t: status(s) }));
+
+const filters = ['all', 'used', 'idle', 'hidden'].map(g =>
+  `<button type="button" data-filter="${g}" aria-pressed="${g === 'used'}">${g === 'all' ? 'Everything' : GROUPS[g][0]} <span>${g === 'all' ? all.length : count(g)}</span></button>`).join('');
+
+const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clawd on your Discord status: every animation</title>
+<meta name="description" content="Every Clawd animation the Clawd Discord Rich Presence for Claude Code can show, and the status text that goes with it.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#DCE3F2;--paper:#F6F8FC;--ink:#1B2140;--slate:#5A6382;--card:#232428;--card-text:#DBDEE1;--card-dim:#949BA4;--focus:#3F4BC2;--line:#B9C3DD}
+*{box-sizing:border-box}
+html{background:var(--sky);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+body{margin:0}
+a{color:var(--focus);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+header{padding:64px 0 48px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:center}
+h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;letter-spacing:-.01em}
+.lede{font-size:19px;max-width:34em;margin:0 0 24px;color:var(--slate)}
+.lede strong{color:var(--ink)}
+.cta{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:700;padding:12px 20px;border-radius:6px}
+.cta:hover{background:#2C3566}
+.small{margin:14px 0 0;font-size:14px;color:var(--slate)}
+
+/* The hero is one big Discord activity card, cycling through a real session. */
+.hero{background:var(--card);color:var(--card-text);border-radius:14px;padding:22px 24px 26px;box-shadow:0 24px 48px -24px #1B214066}
+.hero .playing{font-size:14px;font-weight:700;color:var(--card-dim);margin-bottom:14px}
+.hero img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;background:#2B2D31;border-radius:10px;image-rendering:pixelated;margin-bottom:16px}
+.hero strong{display:block;font-size:22px;color:#F2F3F5}
+.hero .status{display:block;font-size:17px;min-height:1.6em}
+.hero .time{display:block;margin-top:6px;font-size:14px;color:#3BA55C;font-variant-numeric:tabular-nums}
+
+.bar{position:sticky;top:0;z-index:2;background:var(--sky);padding:14px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer}
+.bar button span{color:var(--slate);margin-left:4px}
+.bar button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.bar button[aria-pressed="true"] span{color:#AEB6D6}
+.bar input{font:inherit;font-size:15px;margin-left:auto;min-width:min(260px,100%);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.note{margin:22px 0 18px;color:var(--slate)}
+
+.grid{list-style:none;margin:0 0 72px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:24px 18px}
+.tile[hidden]{display:none}
+.card{background:var(--card);color:var(--card-text);border-radius:10px;padding:12px 14px 14px}
+.card .playing{font-size:12px;font-weight:700;color:var(--card-dim);margin:10px 0 2px}
+/* The art is a 3:1 scene centred in a square GIF: crop to the scene so it fills the card. */
+.card img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;background:#2B2D31;border-radius:6px;image-rendering:pixelated}
+.card strong{display:block;color:#F2F3F5;font-size:15px}
+.card span{display:block;font-size:14px;line-height:1.35}
+.tile[data-group="hidden"] .card{opacity:.55}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px 0}
+.meta code{font-size:13px;color:var(--slate)}
+.variants{display:flex;gap:4px;flex-wrap:wrap}
+.variants button{font:inherit;font-size:12px;min-width:26px;height:26px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:4px;cursor:pointer}
+.variants button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.empty{margin:0 0 72px;color:var(--slate)}
+
+footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:14px;color:var(--slate)}
+footer p{max-width:70ch;margin:0 0 8px}
+
+@media (max-width:820px){header{grid-template-columns:1fr;padding-top:40px;gap:32px}.bar input{margin-left:0;flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Clawd on your Discord status</h1>
+    <p class="lede">While you use <strong>Claude Code</strong>, your Discord profile shows what Claude is doing, with one of ${all.length} pixel animations. Below is every one of them and the text Discord shows next to it.</p>
+    <a class="cta" href="https://github.com/Austurm/clawd-gifs#tutorial-show-clawd-on-your-discord-status">Set it up on your Discord</a>
+    <p class="small">Free and open source. Needs the Discord desktop app and Node.js.</p>
+  </div>
+  <div class="hero" aria-label="Example Discord status">
+    <div class="playing">Playing</div>
+    <img id="hero-img" src="v3/${HERO[0].s}-1.gif" alt="Clawd animation for ${esc(HERO[0].t)}" width="512" height="170">
+    <strong>Clawd</strong><span class="status" id="hero-status" aria-live="polite">${esc(HERO[0].t)}</span><span class="time" id="hero-time">00:00 elapsed</span>
+  </div>
+</header>
+
+<div class="bar" role="toolbar" aria-label="Filter animations">${filters}
+  <input type="search" id="q" placeholder="Search, like git or tests" aria-label="Search animations by name or status text">
+</div>
+<p class="note" id="note">${GROUPS.used[1]}</p>
+<ul class="grid" id="grid">
+${all.map(tile).join('\n')}
+</ul>
+<p class="empty" id="empty" hidden>No animation matches that search. Try a shorter word, or switch to Everything.</p>
+</div>
+<footer><div class="wrap">
+  <p>Animations from <a href="https://codechrisb.github.io/MyClawd/">MyClawd</a> by codechrisb, free to use for fun and non-commercial projects. The program and setup steps are on <a href="https://github.com/Austurm/clawd-gifs">GitHub</a>.</p>
+  <p>Clawd, Claude and Claude Code are trademarks of Anthropic. This is a fan project, not affiliated with or endorsed by Anthropic.</p>
+</div></footer>
+
+<script>
+const NOTES = ${JSON.stringify(Object.fromEntries(Object.entries(GROUPS).map(([k, v]) => [k, v[1]])))};
+NOTES.all = 'Every animation in the set, whether it\\u2019s used or not.';
+let filter = 'used';
+const tiles = [...document.querySelectorAll('.tile')], q = document.getElementById('q');
+function apply() {
+  const term = q.value.trim().toLowerCase(); let shown = 0;
+  for (const t of tiles) {
+    const ok = (filter === 'all' || t.dataset.group === filter) && (!term || t.dataset.name.includes(term) || t.dataset.text.includes(term));
+    t.hidden = !ok; if (ok) shown++;
+  }
+  document.getElementById('empty').hidden = shown > 0;
+  document.getElementById('note').textContent = NOTES[filter];
+}
+document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  apply();
+}));
+q.addEventListener('input', apply);
+document.getElementById('grid').addEventListener('click', e => {
+  const b = e.target.closest('.variants button'); if (!b) return;
+  const tile = b.closest('.tile');
+  tile.querySelector('img').src = 'v3/' + tile.dataset.name + '-' + b.dataset.v + '.gif';
+  tile.querySelectorAll('.variants button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+apply();
+
+// Hero: step through a session every 4 seconds, like the real status. Holds still if the visitor prefers less motion.
+const HERO = ${JSON.stringify(HERO)};
+const img = document.getElementById('hero-img'), st = document.getElementById('hero-status'), tm = document.getElementById('hero-time');
+const t0 = Date.now();
+setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + ' elapsed'; }, 1000);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  HERO.forEach(h => { new Image().src = 'v3/' + h.s + '-1.gif'; });
+  let i = 0;
+  setInterval(() => { i = (i + 1) % HERO.length; img.src = 'v3/' + HERO[i].s + '-1.gif'; img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
+}
+</script>
+</body>
+</html>
+`;
 fs.writeFileSync(path.join(__dirname, '..', 'index.html'), html);
-console.log(`index.html written: ${n} states`);
+console.log(`index.html written: ${all.length} states`);
