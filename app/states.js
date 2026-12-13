@@ -141,4 +141,19 @@ function stateFor(e) {
   }
 }
 
-module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden };
+// Subagents by agent_id: one busy shows 'agent', two or more 'agents', and when the last of several stops, 'agent-merge'.
+function makeTracker() {
+  const subagents = new Set(); let peak = 0;
+  return m => {
+    if (m.ev === 'Stop') { subagents.clear(); peak = 0; return m.state; } // reset every reply so nothing gets stuck
+    if (m.ev === 'SubagentStop') {
+      if (m.aid) subagents.delete(m.aid);
+      if (!subagents.size && peak >= 2) { peak = 0; return 'agent-merge'; }
+      return m.state;
+    }
+    if (m.aid) { subagents.add(m.aid); peak = Math.max(peak, subagents.size); return subagents.size >= 2 ? 'agents' : 'agent'; }
+    return m.state;
+  };
+}
+
+module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden, makeTracker };

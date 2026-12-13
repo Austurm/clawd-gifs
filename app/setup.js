@@ -3,6 +3,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const f = path.join(os.homedir(), '.claude', 'settings.json');
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
 const cmd = `node "${path.join(__dirname, 'clawd-rpc.js')}" hook`;
+const fresh = !JSON.stringify(s.hooks ?? {}).includes('clawd-rpc.js'); // back up only the settings from before Clawd
 s.hooks ??= {};
 for (const ev of ['SessionStart','UserPromptSubmit','PreToolUse','PostToolUse','PostToolUseFailure','Notification','PreCompact','Stop','StopFailure','SubagentStop','Interrupt','SessionEnd']) {
   const list = s.hooks[ev] ??= [];
@@ -11,5 +12,7 @@ for (const ev of ['SessionStart','UserPromptSubmit','PreToolUse','PostToolUse','
   if (mine.length) mine.forEach(h => { h.command = cmd; h.async = true; });
   else list.push({ hooks: [{ type: 'command', command: cmd, async: true }] });
 }
-fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(s, null, 2));
-console.log('hooks added to', f);
+fs.mkdirSync(path.dirname(f), { recursive: true });
+if (fresh && fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); // a rerun must not overwrite the pre-Clawd backup
+fs.writeFileSync(f, JSON.stringify(s, null, 2));
+console.log('hooks added to', f, fresh ? '(previous version saved as settings.json.bak)' : '(updated; settings.json.bak still has your settings from before Clawd)');

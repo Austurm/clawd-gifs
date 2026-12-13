@@ -48,7 +48,7 @@ Open a terminal in the `app` folder and run:
 node setup.js
 ```
 
-This adds Clawd's hooks to your Claude Code settings (`~/.claude/settings.json`). It doesn't make a backup, so copy that file first if you want one. Running it again is safe and won't add duplicates.
+This adds Clawd's hooks to your Claude Code settings (`~/.claude/settings.json`) and saves the previous version as `settings.json.bak`. Running it again is safe and won't add duplicates.
 
 ### 5. Turn on activity sharing in Discord
 Go to **Settings → Activity Privacy** and turn on **Share your detected activities**.
@@ -66,8 +66,8 @@ When you close Claude Code, the status clears within a few seconds.
 
 - **Nothing shows:** make sure the Discord desktop app is open and activity sharing is on.
 - **Blank picture:** Discord loads each GIF the first time it's needed, so a state can look blank briefly. It should fill in after a moment.
-- **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, the status stays until you restart Discord, because the closed-Claude check only runs on Windows.
-- **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore your backup.
+- **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, or if Claude Code was installed through npm, the status clears after 10 minutes without Claude activity, because the closed-Claude check only finds the Windows app.
+- **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore `settings.json.bak`.
 
 ## Credits
 

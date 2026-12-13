@@ -58,4 +58,15 @@ const { isHidden } = require('./states');
 for (const e of Object.values(SAMPLES).filter(Boolean)) assert.ok(!isHidden(stateFor(e)));
 
 t({ hook_event_name: 'StopFailure', error: 'rate_limit' }, 'stop-failure');
+// 5. Subagent tracking (makeTracker): one, two, merge, single stop, reset on Stop.
+const { makeTracker } = require('./states');
+const tr = makeTracker(), ev = (ev, aid, state = 'reading') => tr({ ev, aid, state });
+assert.strictEqual(ev('PreToolUse', undefined), 'reading');               // main agent: unchanged
+assert.strictEqual(ev('PreToolUse', 'A1'), 'agent');                       // one subagent busy
+assert.strictEqual(ev('PreToolUse', 'A2'), 'agents');                      // two at once
+assert.strictEqual(ev('SubagentStop', 'A1', 'agent-report'), 'agent-report');
+assert.strictEqual(ev('SubagentStop', 'A2', 'agent-report'), 'agent-merge'); // last of several
+ev('PreToolUse', 'B1'); assert.strictEqual(ev('SubagentStop', 'B1', 'agent-report'), 'agent-report'); // single: no merge
+ev('PreToolUse', 'C1'); ev('PreToolUse', 'C2'); ev('Stop', undefined, 'done');
+assert.strictEqual(ev('PreToolUse', 'C3'), 'agent');                       // Stop cleared the count
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);
