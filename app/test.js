@@ -69,4 +69,8 @@ assert.strictEqual(ev('SubagentStop', 'A2', 'agent-report'), 'agent-merge'); // 
 ev('PreToolUse', 'B1'); assert.strictEqual(ev('SubagentStop', 'B1', 'agent-report'), 'agent-report'); // single: no merge
 ev('PreToolUse', 'C1'); ev('PreToolUse', 'C2'); ev('Stop', undefined, 'done');
 assert.strictEqual(ev('PreToolUse', 'C3'), 'agent');                       // Stop cleared the count
+for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) {  // replies can end without a Stop
+  const tr2 = makeTracker(); tr2({ ev: 'PreToolUse', aid: 'X1' }); tr2({ ev: 'PreToolUse', aid: 'X2' }); tr2({ ev: end, state: 'x' });
+  assert.strictEqual(tr2({ ev: 'PreToolUse', aid: 'Y1', state: 'reading' }), 'agent', end);
+}
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

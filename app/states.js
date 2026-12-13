@@ -145,7 +145,8 @@ function stateFor(e) {
 function makeTracker() {
   const subagents = new Set(); let peak = 0;
   return m => {
-    if (m.ev === 'Stop') { subagents.clear(); peak = 0; return m.state; } // reset every reply so nothing gets stuck
+    // Any way a reply or session ends resets the count, so nothing gets stuck (an error or Esc sends no Stop).
+    if (['Stop', 'StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd'].includes(m.ev)) { subagents.clear(); peak = 0; return m.state; }
     if (m.ev === 'SubagentStop') {
       if (m.aid) subagents.delete(m.aid);
       if (!subagents.size && peak >= 2) { peak = 0; return 'agent-merge'; }
