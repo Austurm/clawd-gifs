@@ -1,16 +1,14 @@
-# Clawd GIFs for Discord Rich Presence
+# Clawd on your Discord status
 
-Animated Clawd pictures for your Discord status while using [Claude Code](https://claude.com/claude-code). Every state has one or more animation versions, stored in [`v3/`](v3/). The program that shows them is in [`app/`](app/).
+Shows what Claude Code is doing on your Discord profile, with one of 129 pixel animations of Clawd.
 
-**[See every animation and when it shows →](https://austurm.github.io/clawd-gifs/)**
+![A Discord status card cycling through Thinking, Reading files, Running tests, Tests passing, Pushing and Finished a task](assets/banner.gif)
 
-| Thinking | Running commands | Writing code | Finished |
-|:---:|:---:|:---:|:---:|
-| ![Thinking](v3/thinking-1.gif) | ![Running commands](v3/bash-1.gif) | ![Writing code](v3/writing-1.gif) | ![Finished](v3/done-1.gif) |
+[Set it up](#tutorial-show-clawd-on-your-discord-status) or [see every animation and when it shows](https://austurm.github.io/clawd-gifs/).
 
-## File names
+## How it works
 
-`<state>-<n>.gif`, for example `thinking-1.gif` or `bash-2.gif`. The state matches a Claude Code action, and `n` is one of its variants. Every file is 512×512 with a transparent background, and the whole scene fits inside the frame.
+Claude Code runs a small hook on each action. The hook tells a background Node program what happened, and that program sets your Discord status: an animation from [`v3/`](v3/) plus a line like "Running tests". After a minute without activity it shuffles idle animations, and it clears when you close Claude Code. No dependencies, nothing to keep running yourself.
 
 ## Tutorial: show Clawd on your Discord status
 
@@ -68,6 +66,12 @@ When you close Claude Code, the status clears within a few seconds.
 - **Blank picture:** Discord loads each GIF the first time it's needed, so a state can look blank briefly. It should fill in after a moment.
 - **Status stays after closing Claude:** Discord can take a few seconds to clear. On Windows, the Claude desktop app sitting in the tray counts as open. On Mac and Linux, or if Claude Code was installed through npm, the status clears after 10 minutes without Claude activity, because the closed-Claude check only finds the Windows app.
 - **Want to undo:** remove the Clawd entries from `~/.claude/settings.json`, or restore `settings.json.bak`.
+
+## Files
+
+- [`app/`](app/): the program, hooks installer and tests.
+- [`v3/`](v3/): the animations, named `<state>-<n>.gif`, 512×512 with a transparent background.
+- [`index.html`](index.html): the animation page, built by `node app/make-page.js`.
 
 ## Credits
 
