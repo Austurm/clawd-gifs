@@ -107,8 +107,8 @@ function daemon() {
     if (m.t) { if (m.t < lastT) return; lastT = m.t; } // a slower hook from an earlier event
     if (m.state === 'quit') { sessions.delete(m.session); clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
     sessions.add(m.session); set(m.state, m); clearTimeout(idleTimer);
-    // Claude's turn is over (finished, or stopped by an error): go idle after IDLE_AFTER.
-    if (['done', 'idle', 'stop-failure', 'overloaded'].includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
+    // Nothing more is coming (turn finished, an error, or a session just opened): go idle after IDLE_AFTER.
+    if (['done', 'idle', 'stop-failure', 'overloaded', 'session-start', 'resume', 'clear'].includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
   }
 
   http.createServer((req, res) => {
