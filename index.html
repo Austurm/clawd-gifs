@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clawd on your Discord status: every animation</title>
 <meta name="description" content="Every Clawd animation the Clawd Discord Rich Presence for Claude Code can show, and the status text that goes with it.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts are served from this repo (SIL Open Font License, see fonts/), so visitors' browsers don't contact Google. */
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-700.woff2) format("woff2")}
+@font-face{font-family:Silkscreen;font-weight:700;font-display:swap;src:url(fonts/silkscreen-700.woff2) format("woff2")}
 :root{color-scheme:dark;
   /* Night ink ramp: page, raised surface, Discord card, hairline; three text roles; one periwinkle accent. */
   --page:#151823;--surface:#1D2130;--card:#232428;--line:rgb(220 227 242 / .09);
-  --text:#E6EAF4;--text-2:#A3ABC4;--text-3:#7A829C;--accent:#8F9BFF;
+  --text:#E6EAF4;--text-2:#A3ABC4;--text-3:#8A93AE;--accent:#8F9BFF;
   --card-text:#DBDEE1;--card-dim:#949BA4;--r:8px}
 *{box-sizing:border-box}
 html{background:var(--page);color:var(--text);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
@@ -54,7 +57,7 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 .card img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;background:#2B2D31;border-radius:4px;image-rendering:pixelated}
 .card strong{display:block;color:#F2F3F5;font-size:15px}
 .card span{display:block;font-size:14px;line-height:1.4}
-.tile[data-group="hidden"] .card{opacity:.5}
+.tile[data-group="hidden"] .card img{opacity:.4}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px 0}
 .meta code{font-size:13px;color:var(--text-3)}
 .variants{display:flex;gap:4px;flex-wrap:wrap}
@@ -66,7 +69,9 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--text-3)}
 footer p{max-width:70ch;margin:0 0 8px}
 
-@media (max-width:820px){header{grid-template-columns:1fr;padding-top:40px;gap:32px}.bar input{margin-left:0;flex:1}}
+@media (max-width:820px){header{grid-template-columns:1fr;padding-top:40px;gap:32px}.bar{position:static}.bar input{margin-left:0;flex:1}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+picture{display:block}
 </style>
 </head>
 <body>
@@ -80,534 +85,537 @@ footer p{max-width:70ch;margin:0 0 8px}
   </div>
   <div class="hero" aria-label="Example Discord status">
     <div class="playing">Playing</div>
-    <img id="hero-img" src="v3/session-start-1.gif" alt="Clawd animation for Starting a session" width="512" height="170">
-    <strong>Clawd</strong><span class="status" id="hero-status" aria-live="polite">Starting a session</span><span class="time" id="hero-time">00:00 elapsed</span>
+    <picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/session-start-1.png"><img id="hero-img" alt="Clawd animation for Starting a session" width="512" height="170" src="v3/session-start-1.gif"></picture>
+    <strong>Clawd</strong><span class="status" id="hero-status">Starting a session</span><span class="time" id="hero-time">00:00 elapsed</span>
   </div>
 </header>
 
+<main>
+<h2 class="sr-only">Animations</h2>
 <div class="bar" role="toolbar" aria-label="Filter animations"><button type="button" data-filter="all" aria-pressed="false">Everything <span>129</span></button><button type="button" data-filter="used" aria-pressed="true">Used <span>61</span></button><button type="button" data-filter="idle" aria-pressed="false">Idle <span>24</span></button><button type="button" data-filter="hidden" aria-pressed="false">Not shown <span>44</span></button>
   <input type="search" id="q" placeholder="Search, like git or tests" aria-label="Search animations by name or status text">
 </div>
 <p class="note" id="note">Shows when Claude does something specific.</p>
 <ul class="grid" id="grid">
 <li class="tile" data-group="used" data-name="agent" data-text="subagent working">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/agent-1.gif" alt="agent animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/agent-1.png"><img loading="lazy" width="512" height="170" alt="agent animation" src="v3/agent-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Subagent working</span></div>
-<div class="meta"><code>agent</code><div class="variants" role="group" aria-label="Variants of agent"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>agent</code><div class="variants" role="group" aria-label="Variants of agent"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="used" data-name="agent-merge" data-text="merging subagent results">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/agent-merge-1.gif" alt="agent-merge animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/agent-merge-1.png"><img loading="lazy" width="512" height="170" alt="agent-merge animation" src="v3/agent-merge-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Merging subagent results</span></div>
-<div class="meta"><code>agent-merge</code><div class="variants" role="group" aria-label="Variants of agent-merge"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>agent-merge</code><div class="variants" role="group" aria-label="Variants of agent-merge"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="agent-report" data-text="subagent reporting back">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/agent-report-1.gif" alt="agent-report animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/agent-report-1.png"><img loading="lazy" width="512" height="170" alt="agent-report animation" src="v3/agent-report-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Subagent reporting back</span></div>
-<div class="meta"><code>agent-report</code><div class="variants" role="group" aria-label="Variants of agent-report"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>agent-report</code><div class="variants" role="group" aria-label="Variants of agent-report"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="agent-spawn" data-text="spawning a subagent">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/agent-spawn-1.gif" alt="agent-spawn animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/agent-spawn-1.png"><img loading="lazy" width="512" height="170" alt="agent-spawn animation" src="v3/agent-spawn-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Spawning a subagent</span></div>
-<div class="meta"><code>agent-spawn</code><div class="variants" role="group" aria-label="Variants of agent-spawn"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>agent-spawn</code><div class="variants" role="group" aria-label="Variants of agent-spawn"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="agents" data-text="running subagents">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/agents-1.gif" alt="agents animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/agents-1.png"><img loading="lazy" width="512" height="170" alt="agents animation" src="v3/agents-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Running subagents</span></div>
-<div class="meta"><code>agents</code><div class="variants" role="group" aria-label="Variants of agents"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" aria-label="Variant 7">7</button></div></div></li>
+<div class="meta"><code>agents</code><div class="variants" role="group" aria-label="Variants of agents"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" tabindex="-1" aria-label="Variant 7">7</button></div></div></li>
 <li class="tile" data-group="used" data-name="api-request" data-text="calling an api">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/api-request-1.gif" alt="api-request animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/api-request-1.png"><img loading="lazy" width="512" height="170" alt="api-request animation" src="v3/api-request-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Calling an API</span></div>
-<div class="meta"><code>api-request</code><div class="variants" role="group" aria-label="Variants of api-request"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>api-request</code><div class="variants" role="group" aria-label="Variants of api-request"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="used" data-name="ask" data-text="asking you a question">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/ask-1.gif" alt="ask animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/ask-1.png"><img loading="lazy" width="512" height="170" alt="ask animation" src="v3/ask-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Asking you a question</span></div>
-<div class="meta"><code>ask</code><div class="variants" role="group" aria-label="Variants of ask"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>ask</code><div class="variants" role="group" aria-label="Variants of ask"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="used" data-name="auto-compact" data-text="auto-compacting context">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/auto-compact-1.gif" alt="auto-compact animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/auto-compact-1.png"><img loading="lazy" width="512" height="170" alt="auto-compact animation" src="v3/auto-compact-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Auto-compacting context</span></div>
-<div class="meta"><code>auto-compact</code><div class="variants" role="group" aria-label="Variants of auto-compact"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>auto-compact</code><div class="variants" role="group" aria-label="Variants of auto-compact"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="background-task" data-text="running a background task">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/background-task-1.gif" alt="background-task animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/background-task-1.png"><img loading="lazy" width="512" height="170" alt="background-task animation" src="v3/background-task-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Running a background task</span></div>
-<div class="meta"><code>background-task</code><div class="variants" role="group" aria-label="Variants of background-task"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>background-task</code><div class="variants" role="group" aria-label="Variants of background-task"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="bash" data-text="running commands">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/bash-1.gif" alt="bash animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/bash-1.png"><img loading="lazy" width="512" height="170" alt="bash animation" src="v3/bash-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Running commands</span></div>
-<div class="meta"><code>bash</code><div class="variants" role="group" aria-label="Variants of bash"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" aria-label="Variant 11">11</button><button type="button" data-v="12" aria-pressed="false" aria-label="Variant 12">12</button></div></div></li>
+<div class="meta"><code>bash</code><div class="variants" role="group" aria-label="Variants of bash"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" tabindex="-1" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" tabindex="-1" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" tabindex="-1" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" tabindex="-1" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" tabindex="-1" aria-label="Variant 11">11</button><button type="button" data-v="12" aria-pressed="false" tabindex="-1" aria-label="Variant 12">12</button></div></div></li>
 <li class="tile" data-group="used" data-name="benchmark" data-text="benchmarking">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/benchmark-1.gif" alt="benchmark animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/benchmark-1.png"><img loading="lazy" width="512" height="170" alt="benchmark animation" src="v3/benchmark-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Benchmarking</span></div>
-<div class="meta"><code>benchmark</code><div class="variants" role="group" aria-label="Variants of benchmark"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>benchmark</code><div class="variants" role="group" aria-label="Variants of benchmark"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="browser" data-text="browsing">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/browser-1.gif" alt="browser animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/browser-1.png"><img loading="lazy" width="512" height="170" alt="browser animation" src="v3/browser-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Browsing</span></div>
-<div class="meta"><code>browser</code><div class="variants" role="group" aria-label="Variants of browser"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" aria-label="Variant 11">11</button><button type="button" data-v="12" aria-pressed="false" aria-label="Variant 12">12</button><button type="button" data-v="13" aria-pressed="false" aria-label="Variant 13">13</button><button type="button" data-v="14" aria-pressed="false" aria-label="Variant 14">14</button><button type="button" data-v="15" aria-pressed="false" aria-label="Variant 15">15</button><button type="button" data-v="16" aria-pressed="false" aria-label="Variant 16">16</button></div></div></li>
+<div class="meta"><code>browser</code><div class="variants" role="group" aria-label="Variants of browser"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" tabindex="-1" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" tabindex="-1" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" tabindex="-1" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" tabindex="-1" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" tabindex="-1" aria-label="Variant 11">11</button><button type="button" data-v="12" aria-pressed="false" tabindex="-1" aria-label="Variant 12">12</button><button type="button" data-v="13" aria-pressed="false" tabindex="-1" aria-label="Variant 13">13</button><button type="button" data-v="14" aria-pressed="false" tabindex="-1" aria-label="Variant 14">14</button><button type="button" data-v="15" aria-pressed="false" tabindex="-1" aria-label="Variant 15">15</button><button type="button" data-v="16" aria-pressed="false" tabindex="-1" aria-label="Variant 16">16</button></div></div></li>
 <li class="tile" data-group="used" data-name="build" data-text="building">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/build-1.gif" alt="build animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/build-1.png"><img loading="lazy" width="512" height="170" alt="build animation" src="v3/build-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Building</span></div>
-<div class="meta"><code>build</code><div class="variants" role="group" aria-label="Variants of build"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>build</code><div class="variants" role="group" aria-label="Variants of build"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="celebrate" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/celebrate-1.gif" alt="celebrate animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/celebrate-1.png"><img loading="lazy" width="512" height="170" alt="celebrate animation" src="v3/celebrate-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>celebrate</code><div class="variants" role="group" aria-label="Variants of celebrate"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>celebrate</code><div class="variants" role="group" aria-label="Variants of celebrate"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="used" data-name="ci-pipeline" data-text="checking ci">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/ci-pipeline-1.gif" alt="ci-pipeline animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/ci-pipeline-1.png"><img loading="lazy" width="512" height="170" alt="ci-pipeline animation" src="v3/ci-pipeline-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Checking CI</span></div>
-<div class="meta"><code>ci-pipeline</code><div class="variants" role="group" aria-label="Variants of ci-pipeline"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>ci-pipeline</code><div class="variants" role="group" aria-label="Variants of ci-pipeline"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="clear" data-text="fresh context">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/clear-1.gif" alt="clear animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/clear-1.png"><img loading="lazy" width="512" height="170" alt="clear animation" src="v3/clear-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Fresh context</span></div>
-<div class="meta"><code>clear</code><div class="variants" role="group" aria-label="Variants of clear"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>clear</code><div class="variants" role="group" aria-label="Variants of clear"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="cloudy" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/cloudy-1.gif" alt="cloudy animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/cloudy-1.png"><img loading="lazy" width="512" height="170" alt="cloudy animation" src="v3/cloudy-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>cloudy</code><div class="variants" role="group" aria-label="Variants of cloudy"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>cloudy</code><div class="variants" role="group" aria-label="Variants of cloudy"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="code-review" data-text="reviewing code">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/code-review-1.gif" alt="code-review animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/code-review-1.png"><img loading="lazy" width="512" height="170" alt="code-review animation" src="v3/code-review-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reviewing code</span></div>
-<div class="meta"><code>code-review</code><div class="variants" role="group" aria-label="Variants of code-review"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>code-review</code><div class="variants" role="group" aria-label="Variants of code-review"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="compacting" data-text="compacting context">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/compacting-1.gif" alt="compacting animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/compacting-1.png"><img loading="lazy" width="512" height="170" alt="compacting animation" src="v3/compacting-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Compacting context</span></div>
-<div class="meta"><code>compacting</code><div class="variants" role="group" aria-label="Variants of compacting"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>compacting</code><div class="variants" role="group" aria-label="Variants of compacting"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="used" data-name="container" data-text="wrangling containers">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/container-1.gif" alt="container animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/container-1.png"><img loading="lazy" width="512" height="170" alt="container animation" src="v3/container-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Wrangling containers</span></div>
-<div class="meta"><code>container</code><div class="variants" role="group" aria-label="Variants of container"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>container</code><div class="variants" role="group" aria-label="Variants of container"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="context-empty" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/context-empty-1.gif" alt="context-empty animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/context-empty-1.png"><img loading="lazy" width="512" height="170" alt="context-empty animation" src="v3/context-empty-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>context-empty</code><div class="variants" role="group" aria-label="Variants of context-empty"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>context-empty</code><div class="variants" role="group" aria-label="Variants of context-empty"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="context-full" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/context-full-1.gif" alt="context-full animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/context-full-1.png"><img loading="lazy" width="512" height="170" alt="context-full animation" src="v3/context-full-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>context-full</code><div class="variants" role="group" aria-label="Variants of context-full"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>context-full</code><div class="variants" role="group" aria-label="Variants of context-full"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="context-half" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/context-half-1.gif" alt="context-half animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/context-half-1.png"><img loading="lazy" width="512" height="170" alt="context-half animation" src="v3/context-half-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>context-half</code><div class="variants" role="group" aria-label="Variants of context-half"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>context-half</code><div class="variants" role="group" aria-label="Variants of context-half"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="context-quarter" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/context-quarter-1.gif" alt="context-quarter animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/context-quarter-1.png"><img loading="lazy" width="512" height="170" alt="context-quarter animation" src="v3/context-quarter-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>context-quarter</code><div class="variants" role="group" aria-label="Variants of context-quarter"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>context-quarter</code><div class="variants" role="group" aria-label="Variants of context-quarter"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="context-three-quarters" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/context-three-quarters-1.gif" alt="context-three-quarters animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/context-three-quarters-1.png"><img loading="lazy" width="512" height="170" alt="context-three-quarters animation" src="v3/context-three-quarters-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>context-three-quarters</code><div class="variants" role="group" aria-label="Variants of context-three-quarters"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>context-three-quarters</code><div class="variants" role="group" aria-label="Variants of context-three-quarters"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="crash" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/crash-1.gif" alt="crash animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/crash-1.png"><img loading="lazy" width="512" height="170" alt="crash animation" src="v3/crash-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>crash</code><div class="variants" role="group" aria-label="Variants of crash"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>crash</code><div class="variants" role="group" aria-label="Variants of crash"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="cwd" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/cwd-1.gif" alt="cwd animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/cwd-1.png"><img loading="lazy" width="512" height="170" alt="cwd animation" src="v3/cwd-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>cwd</code><div class="variants" role="group" aria-label="Variants of cwd"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>cwd</code><div class="variants" role="group" aria-label="Variants of cwd"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="database" data-text="querying a database">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/database-1.gif" alt="database animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/database-1.png"><img loading="lazy" width="512" height="170" alt="database animation" src="v3/database-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Querying a database</span></div>
-<div class="meta"><code>database</code><div class="variants" role="group" aria-label="Variants of database"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>database</code><div class="variants" role="group" aria-label="Variants of database"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="debug" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/debug-1.gif" alt="debug animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/debug-1.png"><img loading="lazy" width="512" height="170" alt="debug animation" src="v3/debug-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>debug</code><div class="variants" role="group" aria-label="Variants of debug"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>debug</code><div class="variants" role="group" aria-label="Variants of debug"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="deploy" data-text="deploying">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/deploy-1.gif" alt="deploy animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/deploy-1.png"><img loading="lazy" width="512" height="170" alt="deploy animation" src="v3/deploy-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Deploying</span></div>
-<div class="meta"><code>deploy</code><div class="variants" role="group" aria-label="Variants of deploy"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>deploy</code><div class="variants" role="group" aria-label="Variants of deploy"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="disco" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/disco-1.gif" alt="disco animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/disco-1.png"><img loading="lazy" width="512" height="170" alt="disco animation" src="v3/disco-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>disco</code><div class="variants" role="group" aria-label="Variants of disco"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>disco</code><div class="variants" role="group" aria-label="Variants of disco"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="dj" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/dj-1.gif" alt="dj animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/dj-1.png"><img loading="lazy" width="512" height="170" alt="dj animation" src="v3/dj-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>dj</code><div class="variants" role="group" aria-label="Variants of dj"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>dj</code><div class="variants" role="group" aria-label="Variants of dj"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="docs-read" data-text="reading docs">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/docs-read-1.gif" alt="docs-read animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/docs-read-1.png"><img loading="lazy" width="512" height="170" alt="docs-read animation" src="v3/docs-read-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reading docs</span></div>
-<div class="meta"><code>docs-read</code><div class="variants" role="group" aria-label="Variants of docs-read"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>docs-read</code><div class="variants" role="group" aria-label="Variants of docs-read"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="done" data-text="finished a task">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/done-1.gif" alt="done animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/done-1.png"><img loading="lazy" width="512" height="170" alt="done animation" src="v3/done-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Finished a task</span></div>
-<div class="meta"><code>done</code><div class="variants" role="group" aria-label="Variants of done"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>done</code><div class="variants" role="group" aria-label="Variants of done"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="download" data-text="downloading">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/download-1.gif" alt="download animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/download-1.png"><img loading="lazy" width="512" height="170" alt="download animation" src="v3/download-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Downloading</span></div>
-<div class="meta"><code>download</code><div class="variants" role="group" aria-label="Variants of download"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>download</code><div class="variants" role="group" aria-label="Variants of download"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-adaptive" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-adaptive-1.gif" alt="effort-adaptive animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-adaptive-1.png"><img loading="lazy" width="512" height="170" alt="effort-adaptive animation" src="v3/effort-adaptive-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-adaptive</code><div class="variants" role="group" aria-label="Variants of effort-adaptive"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-adaptive</code><div class="variants" role="group" aria-label="Variants of effort-adaptive"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-high" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-high-1.gif" alt="effort-high animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-high-1.png"><img loading="lazy" width="512" height="170" alt="effort-high animation" src="v3/effort-high-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-high</code><div class="variants" role="group" aria-label="Variants of effort-high"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-high</code><div class="variants" role="group" aria-label="Variants of effort-high"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-low" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-low-1.gif" alt="effort-low animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-low-1.png"><img loading="lazy" width="512" height="170" alt="effort-low animation" src="v3/effort-low-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-low</code><div class="variants" role="group" aria-label="Variants of effort-low"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-low</code><div class="variants" role="group" aria-label="Variants of effort-low"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-max" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-max-1.gif" alt="effort-max animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-max-1.png"><img loading="lazy" width="512" height="170" alt="effort-max animation" src="v3/effort-max-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-max</code><div class="variants" role="group" aria-label="Variants of effort-max"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-max</code><div class="variants" role="group" aria-label="Variants of effort-max"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-medium" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-medium-1.gif" alt="effort-medium animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-medium-1.png"><img loading="lazy" width="512" height="170" alt="effort-medium animation" src="v3/effort-medium-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-medium</code><div class="variants" role="group" aria-label="Variants of effort-medium"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-medium</code><div class="variants" role="group" aria-label="Variants of effort-medium"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-ultrathink" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-ultrathink-1.gif" alt="effort-ultrathink animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-ultrathink-1.png"><img loading="lazy" width="512" height="170" alt="effort-ultrathink animation" src="v3/effort-ultrathink-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-ultrathink</code><div class="variants" role="group" aria-label="Variants of effort-ultrathink"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-ultrathink</code><div class="variants" role="group" aria-label="Variants of effort-ultrathink"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="effort-xhigh" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/effort-xhigh-1.gif" alt="effort-xhigh animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/effort-xhigh-1.png"><img loading="lazy" width="512" height="170" alt="effort-xhigh animation" src="v3/effort-xhigh-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>effort-xhigh</code><div class="variants" role="group" aria-label="Variants of effort-xhigh"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>effort-xhigh</code><div class="variants" role="group" aria-label="Variants of effort-xhigh"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="excel" data-text="reading a spreadsheet">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/excel-1.gif" alt="excel animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/excel-1.png"><img loading="lazy" width="512" height="170" alt="excel animation" src="v3/excel-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reading a spreadsheet</span></div>
-<div class="meta"><code>excel</code><div class="variants" role="group" aria-label="Variants of excel"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>excel</code><div class="variants" role="group" aria-label="Variants of excel"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="fast-mode" data-text="fast mode">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/fast-mode-1.gif" alt="fast-mode animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/fast-mode-1.png"><img loading="lazy" width="512" height="170" alt="fast-mode animation" src="v3/fast-mode-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Fast mode</span></div>
-<div class="meta"><code>fast-mode</code><div class="variants" role="group" aria-label="Variants of fast-mode"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>fast-mode</code><div class="variants" role="group" aria-label="Variants of fast-mode"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="friday-deploy" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/friday-deploy-1.gif" alt="friday-deploy animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/friday-deploy-1.png"><img loading="lazy" width="512" height="170" alt="friday-deploy animation" src="v3/friday-deploy-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>friday-deploy</code><div class="variants" role="group" aria-label="Variants of friday-deploy"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>friday-deploy</code><div class="variants" role="group" aria-label="Variants of friday-deploy"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="git" data-text="using git">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/git-1.gif" alt="git animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/git-1.png"><img loading="lazy" width="512" height="170" alt="git animation" src="v3/git-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Using git</span></div>
-<div class="meta"><code>git</code><div class="variants" role="group" aria-label="Variants of git"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>git</code><div class="variants" role="group" aria-label="Variants of git"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="used" data-name="git-commit" data-text="committing">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/git-commit-1.gif" alt="git-commit animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/git-commit-1.png"><img loading="lazy" width="512" height="170" alt="git-commit animation" src="v3/git-commit-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Committing</span></div>
-<div class="meta"><code>git-commit</code><div class="variants" role="group" aria-label="Variants of git-commit"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>git-commit</code><div class="variants" role="group" aria-label="Variants of git-commit"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="git-pr" data-text="opening a pull request">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/git-pr-1.gif" alt="git-pr animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/git-pr-1.png"><img loading="lazy" width="512" height="170" alt="git-pr animation" src="v3/git-pr-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Opening a pull request</span></div>
-<div class="meta"><code>git-pr</code><div class="variants" role="group" aria-label="Variants of git-pr"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>git-pr</code><div class="variants" role="group" aria-label="Variants of git-pr"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="git-push" data-text="pushing">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/git-push-1.gif" alt="git-push animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/git-push-1.png"><img loading="lazy" width="512" height="170" alt="git-push animation" src="v3/git-push-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Pushing</span></div>
-<div class="meta"><code>git-push</code><div class="variants" role="group" aria-label="Variants of git-push"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>git-push</code><div class="variants" role="group" aria-label="Variants of git-push"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="great-question" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/great-question-1.gif" alt="great-question animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/great-question-1.png"><img loading="lazy" width="512" height="170" alt="great-question animation" src="v3/great-question-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>great-question</code><div class="variants" role="group" aria-label="Variants of great-question"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>great-question</code><div class="variants" role="group" aria-label="Variants of great-question"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="handoff" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/handoff-1.gif" alt="handoff animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/handoff-1.png"><img loading="lazy" width="512" height="170" alt="handoff animation" src="v3/handoff-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
 <div class="meta"><code>handoff</code></div></li>
 <li class="tile" data-group="hidden" data-name="hello" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/hello-1.gif" alt="hello animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/hello-1.png"><img loading="lazy" width="512" height="170" alt="hello animation" src="v3/hello-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>hello</code><div class="variants" role="group" aria-label="Variants of hello"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>hello</code><div class="variants" role="group" aria-label="Variants of hello"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="hurricane" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/hurricane-1.gif" alt="hurricane animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/hurricane-1.png"><img loading="lazy" width="512" height="170" alt="hurricane animation" src="v3/hurricane-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>hurricane</code><div class="variants" role="group" aria-label="Variants of hurricane"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>hurricane</code><div class="variants" role="group" aria-label="Variants of hurricane"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="ide-connected" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/ide-connected-1.gif" alt="ide-connected animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/ide-connected-1.png"><img loading="lazy" width="512" height="170" alt="ide-connected animation" src="v3/ide-connected-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>ide-connected</code><div class="variants" role="group" aria-label="Variants of ide-connected"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>ide-connected</code><div class="variants" role="group" aria-label="Variants of ide-connected"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-1.gif" alt="idle animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-1.png"><img loading="lazy" width="512" height="170" alt="idle animation" src="v3/idle-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>idle</code><div class="variants" role="group" aria-label="Variants of idle"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>idle</code><div class="variants" role="group" aria-label="Variants of idle"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle-book" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-book-1.gif" alt="idle-book animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-book-1.png"><img loading="lazy" width="512" height="170" alt="idle-book animation" src="v3/idle-book-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>idle-book</code><div class="variants" role="group" aria-label="Variants of idle-book"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>idle-book</code><div class="variants" role="group" aria-label="Variants of idle-book"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle-chat" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-chat-1.gif" alt="idle-chat animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-chat-1.png"><img loading="lazy" width="512" height="170" alt="idle-chat animation" src="v3/idle-chat-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-chat</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-coffee" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-coffee-1.gif" alt="idle-coffee animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-coffee-1.png"><img loading="lazy" width="512" height="170" alt="idle-coffee animation" src="v3/idle-coffee-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>idle-coffee</code><div class="variants" role="group" aria-label="Variants of idle-coffee"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>idle-coffee</code><div class="variants" role="group" aria-label="Variants of idle-coffee"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle-doze" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-doze-1.gif" alt="idle-doze animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-doze-1.png"><img loading="lazy" width="512" height="170" alt="idle-doze animation" src="v3/idle-doze-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-doze</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-fall" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-fall-1.gif" alt="idle-fall animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-fall-1.png"><img loading="lazy" width="512" height="170" alt="idle-fall animation" src="v3/idle-fall-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-fall</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-heart" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-heart-1.gif" alt="idle-heart animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-heart-1.png"><img loading="lazy" width="512" height="170" alt="idle-heart animation" src="v3/idle-heart-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-heart</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-juggle" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-juggle-1.gif" alt="idle-juggle animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-juggle-1.png"><img loading="lazy" width="512" height="170" alt="idle-juggle animation" src="v3/idle-juggle-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>idle-juggle</code><div class="variants" role="group" aria-label="Variants of idle-juggle"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>idle-juggle</code><div class="variants" role="group" aria-label="Variants of idle-juggle"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle-look" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-look-1.gif" alt="idle-look animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-look-1.png"><img loading="lazy" width="512" height="170" alt="idle-look animation" src="v3/idle-look-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-look</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-swag" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-swag-1.gif" alt="idle-swag animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-swag-1.png"><img loading="lazy" width="512" height="170" alt="idle-swag animation" src="v3/idle-swag-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-swag</code></div></li>
 <li class="tile" data-group="idle" data-name="idle-walk" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-walk-1.gif" alt="idle-walk animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-walk-1.png"><img loading="lazy" width="512" height="170" alt="idle-walk animation" src="v3/idle-walk-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>idle-walk</code><div class="variants" role="group" aria-label="Variants of idle-walk"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" aria-label="Variant 10">10</button></div></div></li>
+<div class="meta"><code>idle-walk</code><div class="variants" role="group" aria-label="Variants of idle-walk"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" tabindex="-1" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" tabindex="-1" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" tabindex="-1" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" tabindex="-1" aria-label="Variant 10">10</button></div></div></li>
 <li class="tile" data-group="idle" data-name="idle-yawn" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/idle-yawn-1.gif" alt="idle-yawn animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/idle-yawn-1.png"><img loading="lazy" width="512" height="170" alt="idle-yawn animation" src="v3/idle-yawn-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
 <div class="meta"><code>idle-yawn</code></div></li>
 <li class="tile" data-group="used" data-name="interrupt" data-text="interrupted">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/interrupt-1.gif" alt="interrupt animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/interrupt-1.png"><img loading="lazy" width="512" height="170" alt="interrupt animation" src="v3/interrupt-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Interrupted</span></div>
 <div class="meta"><code>interrupt</code></div></li>
 <li class="tile" data-group="hidden" data-name="learned" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/learned-1.gif" alt="learned animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/learned-1.png"><img loading="lazy" width="512" height="170" alt="learned animation" src="v3/learned-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>learned</code><div class="variants" role="group" aria-label="Variants of learned"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>learned</code><div class="variants" role="group" aria-label="Variants of learned"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="legal" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/legal-1.gif" alt="legal animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/legal-1.png"><img loading="lazy" width="512" height="170" alt="legal animation" src="v3/legal-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>legal</code><div class="variants" role="group" aria-label="Variants of legal"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>legal</code><div class="variants" role="group" aria-label="Variants of legal"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="lets-look" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/lets-look-1.gif" alt="lets-look animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/lets-look-1.png"><img loading="lazy" width="512" height="170" alt="lets-look animation" src="v3/lets-look-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>lets-look</code><div class="variants" role="group" aria-label="Variants of lets-look"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>lets-look</code><div class="variants" role="group" aria-label="Variants of lets-look"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="limit-5h" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/limit-5h-1.gif" alt="limit-5h animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/limit-5h-1.png"><img loading="lazy" width="512" height="170" alt="limit-5h animation" src="v3/limit-5h-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>limit-5h</code><div class="variants" role="group" aria-label="Variants of limit-5h"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>limit-5h</code><div class="variants" role="group" aria-label="Variants of limit-5h"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="limit-7d" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/limit-7d-1.gif" alt="limit-7d animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/limit-7d-1.png"><img loading="lazy" width="512" height="170" alt="limit-7d animation" src="v3/limit-7d-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>limit-7d</code><div class="variants" role="group" aria-label="Variants of limit-7d"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>limit-7d</code><div class="variants" role="group" aria-label="Variants of limit-7d"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="limit-api-cost" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/limit-api-cost-1.gif" alt="limit-api-cost animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/limit-api-cost-1.png"><img loading="lazy" width="512" height="170" alt="limit-api-cost animation" src="v3/limit-api-cost-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>limit-api-cost</code><div class="variants" role="group" aria-label="Variants of limit-api-cost"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>limit-api-cost</code><div class="variants" role="group" aria-label="Variants of limit-api-cost"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="lint" data-text="linting">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/lint-1.gif" alt="lint animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/lint-1.png"><img loading="lazy" width="512" height="170" alt="lint animation" src="v3/lint-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Linting</span></div>
-<div class="meta"><code>lint</code><div class="variants" role="group" aria-label="Variants of lint"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>lint</code><div class="variants" role="group" aria-label="Variants of lint"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="login" data-text="logging in">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/login-1.gif" alt="login animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/login-1.png"><img loading="lazy" width="512" height="170" alt="login animation" src="v3/login-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Logging in</span></div>
-<div class="meta"><code>login</code><div class="variants" role="group" aria-label="Variants of login"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>login</code><div class="variants" role="group" aria-label="Variants of login"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="memory-write" data-text="updating memory">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/memory-write-1.gif" alt="memory-write animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/memory-write-1.png"><img loading="lazy" width="512" height="170" alt="memory-write animation" src="v3/memory-write-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Updating memory</span></div>
-<div class="meta"><code>memory-write</code><div class="variants" role="group" aria-label="Variants of memory-write"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>memory-write</code><div class="variants" role="group" aria-label="Variants of memory-write"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="merge-conflict" data-text="resolving merge conflicts">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/merge-conflict-1.gif" alt="merge-conflict animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/merge-conflict-1.png"><img loading="lazy" width="512" height="170" alt="merge-conflict animation" src="v3/merge-conflict-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Resolving merge conflicts</span></div>
-<div class="meta"><code>merge-conflict</code><div class="variants" role="group" aria-label="Variants of merge-conflict"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>merge-conflict</code><div class="variants" role="group" aria-label="Variants of merge-conflict"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="mode-auto" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/mode-auto-1.gif" alt="mode-auto animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/mode-auto-1.png"><img loading="lazy" width="512" height="170" alt="mode-auto animation" src="v3/mode-auto-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>mode-auto</code><div class="variants" role="group" aria-label="Variants of mode-auto"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>mode-auto</code><div class="variants" role="group" aria-label="Variants of mode-auto"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="mode-default" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/mode-default-1.gif" alt="mode-default animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/mode-default-1.png"><img loading="lazy" width="512" height="170" alt="mode-default animation" src="v3/mode-default-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>mode-default</code><div class="variants" role="group" aria-label="Variants of mode-default"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>mode-default</code><div class="variants" role="group" aria-label="Variants of mode-default"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="mode-edit" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/mode-edit-1.gif" alt="mode-edit animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/mode-edit-1.png"><img loading="lazy" width="512" height="170" alt="mode-edit animation" src="v3/mode-edit-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>mode-edit</code><div class="variants" role="group" aria-label="Variants of mode-edit"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>mode-edit</code><div class="variants" role="group" aria-label="Variants of mode-edit"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="mode-plan" data-text="planning">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/mode-plan-1.gif" alt="mode-plan animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/mode-plan-1.png"><img loading="lazy" width="512" height="170" alt="mode-plan animation" src="v3/mode-plan-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Planning</span></div>
-<div class="meta"><code>mode-plan</code><div class="variants" role="group" aria-label="Variants of mode-plan"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>mode-plan</code><div class="variants" role="group" aria-label="Variants of mode-plan"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="mode-sandbox" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/mode-sandbox-1.gif" alt="mode-sandbox animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/mode-sandbox-1.png"><img loading="lazy" width="512" height="170" alt="mode-sandbox animation" src="v3/mode-sandbox-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>mode-sandbox</code><div class="variants" role="group" aria-label="Variants of mode-sandbox"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>mode-sandbox</code><div class="variants" role="group" aria-label="Variants of mode-sandbox"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="model-switch" data-text="switching models">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/model-switch-1.gif" alt="model-switch animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/model-switch-1.png"><img loading="lazy" width="512" height="170" alt="model-switch animation" src="v3/model-switch-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Switching models</span></div>
-<div class="meta"><code>model-switch</code><div class="variants" role="group" aria-label="Variants of model-switch"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>model-switch</code><div class="variants" role="group" aria-label="Variants of model-switch"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="multitasking" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/multitasking-1.gif" alt="multitasking animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/multitasking-1.png"><img loading="lazy" width="512" height="170" alt="multitasking animation" src="v3/multitasking-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>multitasking</code><div class="variants" role="group" aria-label="Variants of multitasking"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>multitasking</code><div class="variants" role="group" aria-label="Variants of multitasking"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="new-mail" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/new-mail-1.gif" alt="new-mail animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/new-mail-1.png"><img loading="lazy" width="512" height="170" alt="new-mail animation" src="v3/new-mail-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>new-mail</code><div class="variants" role="group" aria-label="Variants of new-mail"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button></div></div></li>
+<div class="meta"><code>new-mail</code><div class="variants" role="group" aria-label="Variants of new-mail"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button></div></div></li>
 <li class="tile" data-group="used" data-name="night-owl" data-text="coding late at night">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/night-owl-1.gif" alt="night-owl animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/night-owl-1.png"><img loading="lazy" width="512" height="170" alt="night-owl animation" src="v3/night-owl-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Coding late at night</span></div>
-<div class="meta"><code>night-owl</code><div class="variants" role="group" aria-label="Variants of night-owl"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>night-owl</code><div class="variants" role="group" aria-label="Variants of night-owl"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="offline" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/offline-1.gif" alt="offline animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/offline-1.png"><img loading="lazy" width="512" height="170" alt="offline animation" src="v3/offline-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>offline</code><div class="variants" role="group" aria-label="Variants of offline"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>offline</code><div class="variants" role="group" aria-label="Variants of offline"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="overloaded" data-text="api overloaded">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/overloaded-1.gif" alt="overloaded animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/overloaded-1.png"><img loading="lazy" width="512" height="170" alt="overloaded animation" src="v3/overloaded-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>API overloaded</span></div>
-<div class="meta"><code>overloaded</code><div class="variants" role="group" aria-label="Variants of overloaded"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>overloaded</code><div class="variants" role="group" aria-label="Variants of overloaded"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="overworked" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/overworked-1.gif" alt="overworked animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/overworked-1.png"><img loading="lazy" width="512" height="170" alt="overworked animation" src="v3/overworked-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>overworked</code><div class="variants" role="group" aria-label="Variants of overworked"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>overworked</code><div class="variants" role="group" aria-label="Variants of overworked"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="partly-cloudy" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/partly-cloudy-1.gif" alt="partly-cloudy animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/partly-cloudy-1.png"><img loading="lazy" width="512" height="170" alt="partly-cloudy animation" src="v3/partly-cloudy-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>partly-cloudy</code><div class="variants" role="group" aria-label="Variants of partly-cloudy"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>partly-cloudy</code><div class="variants" role="group" aria-label="Variants of partly-cloudy"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="paste-image" data-text="looking at an image">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/paste-image-1.gif" alt="paste-image animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/paste-image-1.png"><img loading="lazy" width="512" height="170" alt="paste-image animation" src="v3/paste-image-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Looking at an image</span></div>
-<div class="meta"><code>paste-image</code><div class="variants" role="group" aria-label="Variants of paste-image"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>paste-image</code><div class="variants" role="group" aria-label="Variants of paste-image"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="pdf" data-text="reading a pdf">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/pdf-1.gif" alt="pdf animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/pdf-1.png"><img loading="lazy" width="512" height="170" alt="pdf animation" src="v3/pdf-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reading a PDF</span></div>
-<div class="meta"><code>pdf</code><div class="variants" role="group" aria-label="Variants of pdf"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>pdf</code><div class="variants" role="group" aria-label="Variants of pdf"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="permission" data-text="waiting for permission">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/permission-1.gif" alt="permission animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/permission-1.png"><img loading="lazy" width="512" height="170" alt="permission animation" src="v3/permission-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Waiting for permission</span></div>
-<div class="meta"><code>permission</code><div class="variants" role="group" aria-label="Variants of permission"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>permission</code><div class="variants" role="group" aria-label="Variants of permission"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="powerpoint" data-text="reading slides">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/powerpoint-1.gif" alt="powerpoint animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/powerpoint-1.png"><img loading="lazy" width="512" height="170" alt="powerpoint animation" src="v3/powerpoint-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reading slides</span></div>
-<div class="meta"><code>powerpoint</code><div class="variants" role="group" aria-label="Variants of powerpoint"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>powerpoint</code><div class="variants" role="group" aria-label="Variants of powerpoint"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="proceed" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/proceed-1.gif" alt="proceed animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/proceed-1.png"><img loading="lazy" width="512" height="170" alt="proceed animation" src="v3/proceed-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>proceed</code><div class="variants" role="group" aria-label="Variants of proceed"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>proceed</code><div class="variants" role="group" aria-label="Variants of proceed"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="prompt" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/prompt-1.gif" alt="prompt animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/prompt-1.png"><img loading="lazy" width="512" height="170" alt="prompt animation" src="v3/prompt-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>prompt</code><div class="variants" role="group" aria-label="Variants of prompt"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>prompt</code><div class="variants" role="group" aria-label="Variants of prompt"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="radio" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/radio-1.gif" alt="radio animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/radio-1.png"><img loading="lazy" width="512" height="170" alt="radio animation" src="v3/radio-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>radio</code><div class="variants" role="group" aria-label="Variants of radio"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>radio</code><div class="variants" role="group" aria-label="Variants of radio"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="rain" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/rain-1.gif" alt="rain animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/rain-1.png"><img loading="lazy" width="512" height="170" alt="rain animation" src="v3/rain-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>rain</code><div class="variants" role="group" aria-label="Variants of rain"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>rain</code><div class="variants" role="group" aria-label="Variants of rain"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="reading" data-text="reading files">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/reading-1.gif" alt="reading animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/reading-1.png"><img loading="lazy" width="512" height="170" alt="reading animation" src="v3/reading-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Reading files</span></div>
-<div class="meta"><code>reading</code><div class="variants" role="group" aria-label="Variants of reading"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button></div></div></li>
+<div class="meta"><code>reading</code><div class="variants" role="group" aria-label="Variants of reading"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button></div></div></li>
 <li class="tile" data-group="used" data-name="resume" data-text="resuming a session">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/resume-1.gif" alt="resume animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/resume-1.png"><img loading="lazy" width="512" height="170" alt="resume animation" src="v3/resume-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Resuming a session</span></div>
-<div class="meta"><code>resume</code><div class="variants" role="group" aria-label="Variants of resume"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>resume</code><div class="variants" role="group" aria-label="Variants of resume"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="rewind" data-text="rewinding">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/rewind-1.gif" alt="rewind animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/rewind-1.png"><img loading="lazy" width="512" height="170" alt="rewind animation" src="v3/rewind-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Rewinding</span></div>
-<div class="meta"><code>rewind</code><div class="variants" role="group" aria-label="Variants of rewind"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>rewind</code><div class="variants" role="group" aria-label="Variants of rewind"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="right" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/right-1.gif" alt="right animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/right-1.png"><img loading="lazy" width="512" height="170" alt="right animation" src="v3/right-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>right</code><div class="variants" role="group" aria-label="Variants of right"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>right</code><div class="variants" role="group" aria-label="Variants of right"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="scheduled-task" data-text="scheduling a task">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/scheduled-task-1.gif" alt="scheduled-task animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/scheduled-task-1.png"><img loading="lazy" width="512" height="170" alt="scheduled-task animation" src="v3/scheduled-task-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Scheduling a task</span></div>
-<div class="meta"><code>scheduled-task</code><div class="variants" role="group" aria-label="Variants of scheduled-task"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>scheduled-task</code><div class="variants" role="group" aria-label="Variants of scheduled-task"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="screenshot" data-text="taking a screenshot">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/screenshot-1.gif" alt="screenshot animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/screenshot-1.png"><img loading="lazy" width="512" height="170" alt="screenshot animation" src="v3/screenshot-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Taking a screenshot</span></div>
-<div class="meta"><code>screenshot</code><div class="variants" role="group" aria-label="Variants of screenshot"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>screenshot</code><div class="variants" role="group" aria-label="Variants of screenshot"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="search" data-text="searching the web">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/search-1.gif" alt="search animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/search-1.png"><img loading="lazy" width="512" height="170" alt="search animation" src="v3/search-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Searching the web</span></div>
-<div class="meta"><code>search</code><div class="variants" role="group" aria-label="Variants of search"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>search</code><div class="variants" role="group" aria-label="Variants of search"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="used" data-name="security" data-text="security check">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/security-1.gif" alt="security animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/security-1.png"><img loading="lazy" width="512" height="170" alt="security animation" src="v3/security-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Security check</span></div>
-<div class="meta"><code>security</code><div class="variants" role="group" aria-label="Variants of security"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>security</code><div class="variants" role="group" aria-label="Variants of security"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="session-end" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/session-end-1.gif" alt="session-end animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/session-end-1.png"><img loading="lazy" width="512" height="170" alt="session-end animation" src="v3/session-end-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>session-end</code><div class="variants" role="group" aria-label="Variants of session-end"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>session-end</code><div class="variants" role="group" aria-label="Variants of session-end"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="session-start" data-text="starting a session">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/session-start-1.gif" alt="session-start animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/session-start-1.png"><img loading="lazy" width="512" height="170" alt="session-start animation" src="v3/session-start-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Starting a session</span></div>
-<div class="meta"><code>session-start</code><div class="variants" role="group" aria-label="Variants of session-start"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>session-start</code><div class="variants" role="group" aria-label="Variants of session-start"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="skills" data-text="using a skill">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/skills-1.gif" alt="skills animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/skills-1.png"><img loading="lazy" width="512" height="170" alt="skills animation" src="v3/skills-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Using a skill</span></div>
-<div class="meta"><code>skills</code><div class="variants" role="group" aria-label="Variants of skills"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>skills</code><div class="variants" role="group" aria-label="Variants of skills"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="snow" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/snow-1.gif" alt="snow animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/snow-1.png"><img loading="lazy" width="512" height="170" alt="snow animation" src="v3/snow-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>snow</code><div class="variants" role="group" aria-label="Variants of snow"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>snow</code><div class="variants" role="group" aria-label="Variants of snow"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="sorry" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/sorry-1.gif" alt="sorry animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/sorry-1.png"><img loading="lazy" width="512" height="170" alt="sorry animation" src="v3/sorry-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>sorry</code><div class="variants" role="group" aria-label="Variants of sorry"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>sorry</code><div class="variants" role="group" aria-label="Variants of sorry"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="stop-failure" data-text="hit an error">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/stop-failure-1.gif" alt="stop-failure animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/stop-failure-1.png"><img loading="lazy" width="512" height="170" alt="stop-failure animation" src="v3/stop-failure-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Hit an error</span></div>
-<div class="meta"><code>stop-failure</code><div class="variants" role="group" aria-label="Variants of stop-failure"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>stop-failure</code><div class="variants" role="group" aria-label="Variants of stop-failure"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="sunny" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/sunny-1.gif" alt="sunny animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/sunny-1.png"><img loading="lazy" width="512" height="170" alt="sunny animation" src="v3/sunny-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>sunny</code><div class="variants" role="group" aria-label="Variants of sunny"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>sunny</code><div class="variants" role="group" aria-label="Variants of sunny"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="teammate-idle" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/teammate-idle-1.gif" alt="teammate-idle animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/teammate-idle-1.png"><img loading="lazy" width="512" height="170" alt="teammate-idle animation" src="v3/teammate-idle-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>teammate-idle</code><div class="variants" role="group" aria-label="Variants of teammate-idle"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>teammate-idle</code><div class="variants" role="group" aria-label="Variants of teammate-idle"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="testing" data-text="running tests">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/testing-1.gif" alt="testing animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/testing-1.png"><img loading="lazy" width="512" height="170" alt="testing animation" src="v3/testing-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Running tests</span></div>
-<div class="meta"><code>testing</code><div class="variants" role="group" aria-label="Variants of testing"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>testing</code><div class="variants" role="group" aria-label="Variants of testing"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="tests-pass" data-text="tests passing">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/tests-pass-1.gif" alt="tests-pass animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/tests-pass-1.png"><img loading="lazy" width="512" height="170" alt="tests-pass animation" src="v3/tests-pass-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Tests passing</span></div>
-<div class="meta"><code>tests-pass</code><div class="variants" role="group" aria-label="Variants of tests-pass"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>tests-pass</code><div class="variants" role="group" aria-label="Variants of tests-pass"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="thinking" data-text="thinking…">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/thinking-1.gif" alt="thinking animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/thinking-1.png"><img loading="lazy" width="512" height="170" alt="thinking animation" src="v3/thinking-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Thinking…</span></div>
-<div class="meta"><code>thinking</code><div class="variants" role="group" aria-label="Variants of thinking"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button></div></div></li>
+<div class="meta"><code>thinking</code><div class="variants" role="group" aria-label="Variants of thinking"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="thinking-aloud" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/thinking-aloud-1.gif" alt="thinking-aloud animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/thinking-aloud-1.png"><img loading="lazy" width="512" height="170" alt="thinking-aloud animation" src="v3/thinking-aloud-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>thinking-aloud</code><div class="variants" role="group" aria-label="Variants of thinking-aloud"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>thinking-aloud</code><div class="variants" role="group" aria-label="Variants of thinking-aloud"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="idle" data-name="thunder" data-text="idle">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/thunder-1.gif" alt="thunder animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/thunder-1.png"><img loading="lazy" width="512" height="170" alt="thunder animation" src="v3/thunder-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Idle</span></div>
-<div class="meta"><code>thunder</code><div class="variants" role="group" aria-label="Variants of thunder"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>thunder</code><div class="variants" role="group" aria-label="Variants of thunder"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="todo-list" data-text="planning tasks">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/todo-list-1.gif" alt="todo-list animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/todo-list-1.png"><img loading="lazy" width="512" height="170" alt="todo-list animation" src="v3/todo-list-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Planning tasks</span></div>
-<div class="meta"><code>todo-list</code><div class="variants" role="group" aria-label="Variants of todo-list"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>todo-list</code><div class="variants" role="group" aria-label="Variants of todo-list"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="tool-failure" data-text="tool failed">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/tool-failure-1.gif" alt="tool-failure animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/tool-failure-1.png"><img loading="lazy" width="512" height="170" alt="tool-failure animation" src="v3/tool-failure-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Tool failed</span></div>
-<div class="meta"><code>tool-failure</code><div class="variants" role="group" aria-label="Variants of tool-failure"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>tool-failure</code><div class="variants" role="group" aria-label="Variants of tool-failure"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="tools" data-text="using tools">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/tools-1.gif" alt="tools animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/tools-1.png"><img loading="lazy" width="512" height="170" alt="tools animation" src="v3/tools-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Using tools</span></div>
-<div class="meta"><code>tools</code><div class="variants" role="group" aria-label="Variants of tools"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>tools</code><div class="variants" role="group" aria-label="Variants of tools"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="trading" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/trading-1.gif" alt="trading animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/trading-1.png"><img loading="lazy" width="512" height="170" alt="trading animation" src="v3/trading-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>trading</code><div class="variants" role="group" aria-label="Variants of trading"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button></div></div></li>
+<div class="meta"><code>trading</code><div class="variants" role="group" aria-label="Variants of trading"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="tutorial" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/tutorial-1.gif" alt="tutorial animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/tutorial-1.png"><img loading="lazy" width="512" height="170" alt="tutorial animation" src="v3/tutorial-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>tutorial</code><div class="variants" role="group" aria-label="Variants of tutorial"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>tutorial</code><div class="variants" role="group" aria-label="Variants of tutorial"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="update-available" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/update-available-1.gif" alt="update-available animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/update-available-1.png"><img loading="lazy" width="512" height="170" alt="update-available animation" src="v3/update-available-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>update-available</code><div class="variants" role="group" aria-label="Variants of update-available"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>update-available</code><div class="variants" role="group" aria-label="Variants of update-available"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="video" data-text="looking at a video">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/video-1.gif" alt="video animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/video-1.png"><img loading="lazy" width="512" height="170" alt="video animation" src="v3/video-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Looking at a video</span></div>
-<div class="meta"><code>video</code><div class="variants" role="group" aria-label="Variants of video"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>video</code><div class="variants" role="group" aria-label="Variants of video"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="hidden" data-name="voice-input" data-text="never shown">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/voice-input-1.gif" alt="voice-input animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/voice-input-1.png"><img loading="lazy" width="512" height="170" alt="voice-input animation" src="v3/voice-input-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Never shown</span></div>
-<div class="meta"><code>voice-input</code><div class="variants" role="group" aria-label="Variants of voice-input"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>voice-input</code><div class="variants" role="group" aria-label="Variants of voice-input"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="web-fetch" data-text="fetching the web">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/web-fetch-1.gif" alt="web-fetch animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/web-fetch-1.png"><img loading="lazy" width="512" height="170" alt="web-fetch animation" src="v3/web-fetch-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Fetching the web</span></div>
-<div class="meta"><code>web-fetch</code><div class="variants" role="group" aria-label="Variants of web-fetch"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button></div></div></li>
+<div class="meta"><code>web-fetch</code><div class="variants" role="group" aria-label="Variants of web-fetch"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button></div></div></li>
 <li class="tile" data-group="used" data-name="writing" data-text="writing code">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/writing-1.gif" alt="writing animation">
+<div class="card"><picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/writing-1.png"><img loading="lazy" width="512" height="170" alt="writing animation" src="v3/writing-1.gif"></picture>
 <div class="playing">Playing</div><strong>Clawd</strong><span>Writing code</span></div>
-<div class="meta"><code>writing</code><div class="variants" role="group" aria-label="Variants of writing"><button type="button" data-v="1" aria-pressed="true" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" aria-label="Variant 11">11</button></div></div></li>
+<div class="meta"><code>writing</code><div class="variants" role="group" aria-label="Variants of writing"><button type="button" data-v="1" aria-pressed="true" tabindex="0" aria-label="Variant 1">1</button><button type="button" data-v="2" aria-pressed="false" tabindex="-1" aria-label="Variant 2">2</button><button type="button" data-v="3" aria-pressed="false" tabindex="-1" aria-label="Variant 3">3</button><button type="button" data-v="4" aria-pressed="false" tabindex="-1" aria-label="Variant 4">4</button><button type="button" data-v="5" aria-pressed="false" tabindex="-1" aria-label="Variant 5">5</button><button type="button" data-v="6" aria-pressed="false" tabindex="-1" aria-label="Variant 6">6</button><button type="button" data-v="7" aria-pressed="false" tabindex="-1" aria-label="Variant 7">7</button><button type="button" data-v="8" aria-pressed="false" tabindex="-1" aria-label="Variant 8">8</button><button type="button" data-v="9" aria-pressed="false" tabindex="-1" aria-label="Variant 9">9</button><button type="button" data-v="10" aria-pressed="false" tabindex="-1" aria-label="Variant 10">10</button><button type="button" data-v="11" aria-pressed="false" tabindex="-1" aria-label="Variant 11">11</button></div></div></li>
 </ul>
 <p class="empty" id="empty" hidden>No animation matches that search. Try a shorter word, or switch to Everything.</p>
+</main>
 </div>
 <footer><div class="wrap">
   <p>Animations from <a href="https://codechrisb.github.io/MyClawd/">MyClawd</a> by codechrisb, free to use for fun and non-commercial projects. The program and setup steps are on <a href="https://github.com/Austurm/clawd-gifs">GitHub</a>.</p>
@@ -615,6 +623,7 @@ footer p{max-width:70ch;margin:0 0 8px}
 </div></footer>
 
 <script>
+function art(p, file) { p.querySelector('source').srcset = 'v3/still/' + file + '.png'; p.querySelector('img').src = 'v3/' + file + '.gif'; }
 const NOTES = {"used":"Shows when Claude does something specific.","idle":"Shuffled after Claude has been quiet for a minute.","hidden":"Don’t match anything Claude does, so they never appear."};
 NOTES.all = 'Every animation in the set, whether it\u2019s used or not.';
 let filter = 'used';
@@ -637,8 +646,15 @@ q.addEventListener('input', apply);
 document.getElementById('grid').addEventListener('click', e => {
   const b = e.target.closest('.variants button'); if (!b) return;
   const tile = b.closest('.tile');
-  tile.querySelector('img').src = 'v3/' + tile.dataset.name + '-' + b.dataset.v + '.gif';
-  tile.querySelectorAll('.variants button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  art(tile.querySelector('picture'), tile.dataset.name + '-' + b.dataset.v);
+  tile.querySelectorAll('.variants button').forEach(x => { x.setAttribute('aria-pressed', x === b); x.tabIndex = x === b ? 0 : -1; });
+});
+// One tab stop per animation: arrow keys move between its variants.
+document.getElementById('grid').addEventListener('keydown', e => {
+  const b = e.target.closest('.variants button'); if (!b || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  const all = [...b.parentElement.children], step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+  const next = all[(all.indexOf(b) + step + all.length) % all.length];
+  e.preventDefault(); next.focus(); next.click();
 });
 apply();
 
@@ -650,7 +666,7 @@ setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textConte
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   HERO.forEach(h => { new Image().src = 'v3/' + h.s + '-1.gif'; });
   let i = 0;
-  setInterval(() => { i = (i + 1) % HERO.length; img.src = 'v3/' + HERO[i].s + '-1.gif'; img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
+  setInterval(() => { i = (i + 1) % HERO.length; art(img.parentElement, HERO[i].s + '-1'); img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
 }
 </script>
 </body>

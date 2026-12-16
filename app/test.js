@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { stateFor, LABEL, IDLE, HIDDEN } = require('./states');
+const { stateFor, LABEL, IDLE, HIDDEN, SETTLES } = require('./states');
 const MANIFEST = require('./manifest.json');
 
 // 1. Every GIF is in exactly one group, and every group entry is a real GIF.
@@ -73,4 +73,10 @@ for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) { 
   const tr2 = makeTracker(); tr2({ ev: 'PreToolUse', aid: 'X1' }); tr2({ ev: 'PreToolUse', aid: 'X2' }); tr2({ ev: end, state: 'x' });
   assert.strictEqual(tr2({ ev: 'PreToolUse', aid: 'Y1', state: 'reading' }), 'agent', end);
 }
+// Quoted text is not a command; settling states are real states.
+{ const b = c => stateFor({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: c } });
+  assert.strictEqual(b('echo "a; git push"'), 'bash');
+  assert.strictEqual(b("git commit -m 'fix; npm test'"), 'git-commit');
+  assert.strictEqual(b('cd app && npm test'), 'testing');
+  for (const s of SETTLES) assert.ok(s === 'idle' || LABEL[s], `${s} in SETTLES has no label`); }
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

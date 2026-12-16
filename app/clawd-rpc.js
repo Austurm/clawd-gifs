@@ -6,7 +6,7 @@ const net = require('net'), http = require('http'), { spawn } = require('child_p
 const cfg = require('./config.json');
 const PORT = +process.env.CLAWD_PORT || 47123, IDLE_AFTER = +process.env.CLAWD_IDLE_AFTER || 60000, MIN_GAP = +(process.env.CLAWD_GAP ?? 4000); // Discord allows ~5 updates / 20s
 
-const { stateFor, LABEL, IDLE, isHidden, makeTracker } = require('./states');
+const { stateFor, LABEL, IDLE, isHidden, makeTracker, SETTLES } = require('./states');
 const MANIFEST = require('./manifest.json');
 const IDLE_POOL = IDLE.filter(s => MANIFEST[s]);
 // Fallback for when the claude.exe check can't see Claude (Mac, Linux, npm installs): quit after this long with no events.
@@ -99,8 +99,7 @@ function daemon() {
     m.state = track(m);
     if (m.state === 'quit') { clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
     set(m.state); clearTimeout(idleTimer);
-    // Nothing more is coming (turn finished, an error, or a session just opened): go idle after IDLE_AFTER.
-    if (['done', 'idle', 'stop-failure', 'overloaded', 'session-start', 'resume', 'clear'].includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
+    if (SETTLES.includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
   }
 
   http.createServer((req, res) => {

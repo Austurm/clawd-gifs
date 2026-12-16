@@ -14,12 +14,15 @@ const GROUPS = {
 const status = s => LABEL[s] || (group(s) === 'idle' ? 'Idle' : 'Never shown');
 const count = g => all.filter(s => group(s) === g).length;
 
+// An animation as a <picture>: visitors who ask for reduced motion get the still first frame instead of the GIF.
+const pic = (name, v, attrs) => `<picture><source media="(prefers-reduced-motion: reduce)" srcset="v3/still/${esc(name)}-${v}.png"><img ${attrs} src="v3/${esc(name)}-${v}.gif"></picture>`;
+
 const tile = s => {
   const n = M[s], g = group(s);
   const variants = n > 1 ? `<div class="variants" role="group" aria-label="Variants of ${esc(s)}">${
-    Array.from({ length: n }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="${i === 0}" aria-label="Variant ${i + 1}">${i + 1}</button>`).join('')}</div>` : '';
+    Array.from({ length: n }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="Variant ${i + 1}">${i + 1}</button>`).join('')}</div>` : '';
   return `<li class="tile" data-group="${g}" data-name="${esc(s)}" data-text="${esc(status(s).toLowerCase())}">
-<div class="card"><img loading="lazy" width="512" height="170" src="v3/${esc(s)}-1.gif" alt="${esc(s)} animation">
+<div class="card">${pic(s, 1, `loading="lazy" width="512" height="170" alt="${esc(s)} animation"`)}
 <div class="playing">Playing</div><strong>Clawd</strong><span>${esc(status(s))}</span></div>
 <div class="meta"><code>${esc(s)}</code>${variants}</div></li>`;
 };
@@ -38,13 +41,16 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clawd on your Discord status: every animation</title>
 <meta name="description" content="Every Clawd animation the Clawd Discord Rich Presence for Claude Code can show, and the status text that goes with it.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts are served from this repo (SIL Open Font License, see fonts/), so visitors' browsers don't contact Google. */
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-700.woff2) format("woff2")}
+@font-face{font-family:Silkscreen;font-weight:700;font-display:swap;src:url(fonts/silkscreen-700.woff2) format("woff2")}
 :root{color-scheme:dark;
   /* Night ink ramp: page, raised surface, Discord card, hairline; three text roles; one periwinkle accent. */
   --page:#151823;--surface:#1D2130;--card:#232428;--line:rgb(220 227 242 / .09);
-  --text:#E6EAF4;--text-2:#A3ABC4;--text-3:#7A829C;--accent:#8F9BFF;
+  --text:#E6EAF4;--text-2:#A3ABC4;--text-3:#8A93AE;--accent:#8F9BFF;
   --card-text:#DBDEE1;--card-dim:#949BA4;--r:8px}
 *{box-sizing:border-box}
 html{background:var(--page);color:var(--text);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
@@ -87,7 +93,7 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 .card img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;background:#2B2D31;border-radius:4px;image-rendering:pixelated}
 .card strong{display:block;color:#F2F3F5;font-size:15px}
 .card span{display:block;font-size:14px;line-height:1.4}
-.tile[data-group="hidden"] .card{opacity:.5}
+.tile[data-group="hidden"] .card img{opacity:.4}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px 0}
 .meta code{font-size:13px;color:var(--text-3)}
 .variants{display:flex;gap:4px;flex-wrap:wrap}
@@ -99,7 +105,9 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--text-3)}
 footer p{max-width:70ch;margin:0 0 8px}
 
-@media (max-width:820px){header{grid-template-columns:1fr;padding-top:40px;gap:32px}.bar input{margin-left:0;flex:1}}
+@media (max-width:820px){header{grid-template-columns:1fr;padding-top:40px;gap:32px}.bar{position:static}.bar input{margin-left:0;flex:1}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+picture{display:block}
 </style>
 </head>
 <body>
@@ -113,11 +121,13 @@ footer p{max-width:70ch;margin:0 0 8px}
   </div>
   <div class="hero" aria-label="Example Discord status">
     <div class="playing">Playing</div>
-    <img id="hero-img" src="v3/${HERO[0].s}-1.gif" alt="Clawd animation for ${esc(HERO[0].t)}" width="512" height="170">
-    <strong>Clawd</strong><span class="status" id="hero-status" aria-live="polite">${esc(HERO[0].t)}</span><span class="time" id="hero-time">00:00 elapsed</span>
+    ${pic(HERO[0].s, 1, `id="hero-img" alt="Clawd animation for ${esc(HERO[0].t)}" width="512" height="170"`)}
+    <strong>Clawd</strong><span class="status" id="hero-status">${esc(HERO[0].t)}</span><span class="time" id="hero-time">00:00 elapsed</span>
   </div>
 </header>
 
+<main>
+<h2 class="sr-only">Animations</h2>
 <div class="bar" role="toolbar" aria-label="Filter animations">${filters}
   <input type="search" id="q" placeholder="Search, like git or tests" aria-label="Search animations by name or status text">
 </div>
@@ -126,6 +136,7 @@ footer p{max-width:70ch;margin:0 0 8px}
 ${all.map(tile).join('\n')}
 </ul>
 <p class="empty" id="empty" hidden>No animation matches that search. Try a shorter word, or switch to Everything.</p>
+</main>
 </div>
 <footer><div class="wrap">
   <p>Animations from <a href="https://codechrisb.github.io/MyClawd/">MyClawd</a> by codechrisb, free to use for fun and non-commercial projects. The program and setup steps are on <a href="https://github.com/Austurm/clawd-gifs">GitHub</a>.</p>
@@ -133,6 +144,7 @@ ${all.map(tile).join('\n')}
 </div></footer>
 
 <script>
+function art(p, file) { p.querySelector('source').srcset = 'v3/still/' + file + '.png'; p.querySelector('img').src = 'v3/' + file + '.gif'; }
 const NOTES = ${JSON.stringify(Object.fromEntries(Object.entries(GROUPS).map(([k, v]) => [k, v[1]])))};
 NOTES.all = 'Every animation in the set, whether it\\u2019s used or not.';
 let filter = 'used';
@@ -155,8 +167,15 @@ q.addEventListener('input', apply);
 document.getElementById('grid').addEventListener('click', e => {
   const b = e.target.closest('.variants button'); if (!b) return;
   const tile = b.closest('.tile');
-  tile.querySelector('img').src = 'v3/' + tile.dataset.name + '-' + b.dataset.v + '.gif';
-  tile.querySelectorAll('.variants button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  art(tile.querySelector('picture'), tile.dataset.name + '-' + b.dataset.v);
+  tile.querySelectorAll('.variants button').forEach(x => { x.setAttribute('aria-pressed', x === b); x.tabIndex = x === b ? 0 : -1; });
+});
+// One tab stop per animation: arrow keys move between its variants.
+document.getElementById('grid').addEventListener('keydown', e => {
+  const b = e.target.closest('.variants button'); if (!b || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  const all = [...b.parentElement.children], step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+  const next = all[(all.indexOf(b) + step + all.length) % all.length];
+  e.preventDefault(); next.focus(); next.click();
 });
 apply();
 
@@ -168,7 +187,7 @@ setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textConte
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   HERO.forEach(h => { new Image().src = 'v3/' + h.s + '-1.gif'; });
   let i = 0;
-  setInterval(() => { i = (i + 1) % HERO.length; img.src = 'v3/' + HERO[i].s + '-1.gif'; img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
+  setInterval(() => { i = (i + 1) % HERO.length; art(img.parentElement, HERO[i].s + '-1'); img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
 }
 </script>
 </body>

@@ -67,7 +67,8 @@ const BASH_RULES = [
   [/^(curl|invoke-restmethod|invoke-webrequest|irm|iwr)\b/, 'api-request'],
 ];
 function bashState(cmd, bg) {
-  for (const raw of cmd.split(/&&|\|\||[;|\n]/)) {
+  // Blank out quoted text first, so `echo "a; git push"` doesn't count as a push.
+  for (const raw of cmd.replace(/"[^"]*"|'[^']*'/g, '""').split(/&&|\|\||[;|\n]/)) {
     const seg = raw.trim().replace(/^(\w+=\S*\s+)+/, '').replace(/^(sudo|time|env|exec)\s+/, '')
       .replace(/^\.\/|^\S*[\\/](?=\S+\s|\S+$)/, '').toLowerCase().replace(/^(\S+)\.(exe|cmd|bat)\b/, '$1').replace(RUNNER, '');
     for (const [re, state] of BASH_RULES) if (re.test(seg)) return state;
@@ -157,4 +158,7 @@ function makeTracker() {
   };
 }
 
-module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden, makeTracker };
+// States after which nothing more is coming (turn over, an error, a session just opened): the daemon goes idle after them.
+const SETTLES = ['done', 'idle', 'stop-failure', 'overloaded', 'session-start', 'resume', 'clear'];
+
+module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden, makeTracker, SETTLES };

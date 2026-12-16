@@ -13,9 +13,9 @@ Claude Code runs a small hook on each action. The hook tells a background Node p
 ## Set it up
 
 ### What you need
-- The **Discord desktop app** (the browser version can't show this status).
-- **Node.js** from [nodejs.org](https://nodejs.org), LTS version.
-- **Claude Code** installed and working.
+- The Discord desktop app (the browser version can't show this status).
+- Node.js from [nodejs.org](https://nodejs.org), LTS version.
+- Claude Code installed and working.
 - Your own Discord application (free, takes about a minute, see step 1).
 
 ### 1. Create a Discord application
@@ -70,8 +70,8 @@ When you close Claude Code, the status clears within a few seconds.
 ## Files
 
 - [`app/`](app/): the program, hooks installer and tests.
-- [`v3/`](v3/): the animations, named `<state>-<n>.gif`, 512×512 with a transparent background.
-- [`index.html`](index.html): the animation page, built by `node app/make-page.js`.
+- [`v3/`](v3/): the animations, named `<state>-<n>.gif`, 512×512 with a transparent background. [`v3/still/`](v3/still/) has the first frame of each as a PNG, for visitors who turn off motion.
+- [`index.html`](index.html): the animation page, built by `node app/make-page.js`. Its fonts are in [`fonts/`](fonts/), under the SIL Open Font License.
 
 ## Credits
 

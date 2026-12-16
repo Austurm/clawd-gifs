@@ -1,7 +1,10 @@
 // Adds Clawd RPC hooks to ~/.claude/settings.json (idempotent). Run: node setup.js
 const fs = require('fs'), os = require('os'), path = require('path');
 const f = path.join(os.homedir(), '.claude', 'settings.json');
-const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+let s = {};
+if (fs.existsSync(f)) try { s = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {
+  console.error(`${f} isn't valid JSON (${e.message}). Fix it first; nothing was changed.`); process.exit(1);
+}
 const cmd = `node "${path.join(__dirname, 'clawd-rpc.js')}" hook`;
 const fresh = !JSON.stringify(s.hooks ?? {}).includes('clawd-rpc.js'); // back up only the settings from before Clawd
 s.hooks ??= {};
