@@ -9,7 +9,8 @@ const PORT = +process.env.CLAWD_PORT || 47123, IDLE_AFTER = +process.env.CLAWD_I
 const { stateFor, LABEL, IDLE, isHidden, makeTracker, SETTLES } = require('./states');
 const MANIFEST = require('./manifest.json');
 const IDLE_POOL = IDLE.filter(s => MANIFEST[s]);
-// Fallback for when the claude.exe check can't see Claude (Mac, Linux, npm installs): quit after this long with no events.
+// Clear the status and quit after this long with no Claude Code events: 10 min if claude.exe was never seen (Mac, Linux,
+// npm installs), 30 min otherwise (the desktop app can sit in the tray long after you stop using Claude Code).
 const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 10 * 60000);
 const IDLE_SHUFFLE = +process.env.CLAWD_SHUFFLE || 30000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -26,7 +27,7 @@ if (process.argv[2] === 'hook') {
   let raw = ''; process.stdin.on('data', d => raw += d).on('end', () => {
     let e = {}; try { e = JSON.parse(raw); } catch {}
     const state = stateFor(e); if (!state) return;
-    const body = JSON.stringify({ state, t, ev: e.hook_event_name, aid: e.agent_id });
+    const body = JSON.stringify({ state, t, ev: e.hook_event_name, aid: e.agent_id, sid: e.session_id });
     post(body, ok => { if (ok || state === 'quit') return;
       // No daemon yet: start one and hand it this event directly, so nothing waits.
       spawn(process.execPath, [__filename, 'daemon', body], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); });
@@ -35,11 +36,10 @@ if (process.argv[2] === 'hook') {
 
 function daemon() {
   let sock = null, ready = false, cur = { state: 'session-start' }, img = 'session-start-1', lastSent = 0, timer, idleTimer;
-  const start = Date.now(); let lastEvent = Date.now();
-  // Once claude.exe has been seen, the process check below handles quitting, so idle can play for as long as Claude is open.
-  if (QUIT_AFTER) setInterval(() => { if (!sawClaude && Date.now() - lastEvent > QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
-  // Fast path: poll known claude.exe PIDs with signal 0 every 1ms (microseconds each).
-  // tasklist (~100ms) only runs every 0.2s (5s until claude.exe is first seen), or when no PIDs are left.
+  let start = Date.now(), lastEvent = Date.now(); // start: Discord's elapsed timer, reset on each prompt
+  if (QUIT_AFTER) setInterval(() => { if (Date.now() - lastEvent > (sawClaude ? 3 : 1) * QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
+  // Poll known claude.exe PIDs with signal 0 every 250ms (microseconds each). tasklist (~100ms) runs every 5s
+  // to find new Claude windows, or at once when no known PID is left.
   let sawClaude = false, pids = new Set(), scanning = false, lastScan = 0;
   const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
   const scan = cb => { scanning = true;
@@ -53,12 +53,12 @@ function daemon() {
   const loop = () => {
     for (const p of pids) if (!alive(p)) pids.delete(p);
     const now = Date.now();
-    if (scanning) return setTimeout(loop, 1);
-    if (now - lastScan > (sawClaude ? 200 : 5000) || (pids.size === 0 && sawClaude)) {
+    if (scanning) return setTimeout(loop, 250);
+    if (now - lastScan > 5000 || (pids.size === 0 && sawClaude)) {
       lastScan = now;
-      return scan(() => { if (sawClaude && pids.size === 0) return shutdown(); setTimeout(loop, 1); });
+      return scan(() => { if (sawClaude && pids.size === 0) return shutdown(); setTimeout(loop, 250); });
     }
-    setTimeout(loop, 1);
+    setTimeout(loop, 250);
   };
   const frame = (op, d) => { const j = Buffer.from(JSON.stringify(d)); const h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(j.length, 4); return Buffer.concat([h, j]); };
   const base = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || '/tmp', ten = f => Array.from({ length: 10 }, (_, i) => f(i));
@@ -96,7 +96,12 @@ function daemon() {
     if (!m || typeof m.state !== 'string') return;
     lastEvent = Date.now();
     if (m.t) { if (m.t < lastT) return; lastT = m.t; } // a slower hook from an earlier event
+    if (m.ev === 'UserPromptSubmit') start = Date.now();
     m.state = track(m);
+    const settles = m.state === 'quit' || SETTLES.includes(m.state);
+    // This session is done, but another is still running a tool (a long build): keep showing that instead.
+    const busy = settles && track.busyElsewhere(m.sid ?? '');
+    if (busy) { clearTimeout(idleTimer); return set(busy); }
     if (m.state === 'quit') { clearTimeout(idleTimer); return goIdle(); } // other sessions may still be open
     set(m.state); clearTimeout(idleTimer);
     if (SETTLES.includes(m.state)) idleTimer = setTimeout(goIdle, m.state === 'idle' ? 0 : IDLE_AFTER);
@@ -121,7 +126,7 @@ function daemon() {
     if (state !== prev || !img.startsWith(state + '-')) img = `${state}-${1 + Math.floor(Math.random() * n)}`;
     push();
   }
-  function goIdle() { const s = pick(IDLE_POOL); cur.state = 'idle'; img = `${s}-${1 + Math.floor(Math.random() * MANIFEST[s])}`; push(); idleTimer = setTimeout(goIdle, IDLE_SHUFFLE); }
+  function goIdle() { if (track.busyElsewhere(null)) return; const s = pick(IDLE_POOL); cur.state = 'idle'; img = `${s}-${1 + Math.floor(Math.random() * MANIFEST[s])}`; push(); idleTimer = setTimeout(goIdle, IDLE_SHUFFLE); }
 
   function shutdown() { if (ready) sock.write(frame(1, { cmd: 'SET_ACTIVITY', nonce: 'x', args: { pid: process.pid } })); setTimeout(() => process.exit(0), 300); }
 }

@@ -47,11 +47,13 @@ const html = `<!DOCTYPE html>
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-400.woff2) format("woff2")}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-700.woff2) format("woff2")}
 @font-face{font-family:Silkscreen;font-weight:700;font-display:swap;src:url(fonts/silkscreen-700.woff2) format("woff2")}
-:root{color-scheme:dark;
+:root{color-scheme:dark light;
   /* Night ink ramp: page, raised surface, Discord card, hairline; three text roles; one periwinkle accent. */
   --page:#151823;--surface:#1D2130;--card:#232428;--line:rgb(220 227 242 / .09);
   --text:#E6EAF4;--text-2:#A3ABC4;--text-3:#8A93AE;--accent:#8F9BFF;
-  --card-text:#DBDEE1;--card-dim:#949BA4;--r:8px}
+  --card-text:#DBDEE1;--card-dim:#949BA4;--r:8px;--hover:#262B3C;--pressed-count:#5A6382}
+/* Day ink: the same ramp, inverted, for visitors whose system is set to light. */
+@media (prefers-color-scheme:light){:root{--page:#F3F5FA;--surface:#FFFFFF;--line:rgb(27 33 64 / .12);--text:#1B2140;--text-2:#4A5372;--text-3:#5B6482;--accent:#3F4BC2;--hover:#E6E9F2;--pressed-count:#AEB6D6}}
 *{box-sizing:border-box}
 html{background:var(--page);color:var(--text);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
 body{margin:0}
@@ -64,7 +66,7 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 .lede{font-size:19px;max-width:34em;margin:0 0 24px;color:var(--text-2)}
 .lede strong{color:var(--text);font-weight:400}
 .cta{display:inline-block;background:var(--text);color:var(--page);text-decoration:none;font-weight:400;padding:12px 20px;border-radius:var(--r);transition:background-color .15s ease}
-.cta:hover{background:#FFFFFF}
+.cta:hover{background:var(--text-2)}
 .small{margin:16px 0 0;font-size:14px;color:var(--text-3)}
 
 /* The hero is one big Discord activity card, cycling through a real session. Depth from a hairline, not a shadow. */
@@ -77,10 +79,10 @@ h1{font:700 clamp(40px,6.4vw,76px)/1.02 Silkscreen,monospace;margin:0 0 20px;let
 
 .bar{position:sticky;top:0;z-index:2;background:var(--page);padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 16px;border-radius:var(--r);cursor:pointer;transition:background-color .15s ease,color .15s ease}
-.bar button:hover{background:#262B3C}
+.bar button:hover{background:var(--hover)}
 .bar button span{color:var(--text-3);margin-left:4px;font-variant-numeric:tabular-nums}
 .bar button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--page)}
-.bar button[aria-pressed="true"] span{color:#5A6382}
+.bar button[aria-pressed="true"] span{color:var(--pressed-count)}
 .bar input{font:inherit;font-size:15px;margin-left:auto;min-width:min(260px,100%);padding:8px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);color:var(--text)}
 .bar input::placeholder{color:var(--text-3)}
 .note{margin:24px 0 16px;color:var(--text-2)}
@@ -116,7 +118,7 @@ picture{display:block}
   <div>
     <h1>Clawd on your Discord status</h1>
     <p class="lede">While you use <strong>Claude Code</strong>, your Discord profile shows what Claude is doing, with one of ${all.length} pixel animations. Below is every one of them and the text Discord shows next to it.</p>
-    <a class="cta" href="https://github.com/Austurm/clawd-gifs#set-it-up">Set it up on your Discord</a>
+    <a class="cta" href="https://github.com/Austurm/clawd-rpc#set-it-up">Set it up on your Discord</a>
     <p class="small">Free and open source. Needs the Discord desktop app and Node.js.</p>
   </div>
   <div class="hero" aria-label="Example Discord status">
@@ -129,6 +131,7 @@ picture{display:block}
 <main>
 <h2 class="sr-only">Animations</h2>
 <div class="bar" role="toolbar" aria-label="Filter animations">${filters}
+  <button type="button" id="pause">Pause animations</button>
   <input type="search" id="q" placeholder="Search, like git or tests" aria-label="Search animations by name or status text">
 </div>
 <p class="note" id="note">${GROUPS.used[1]}</p>
@@ -139,12 +142,22 @@ ${all.map(tile).join('\n')}
 </main>
 </div>
 <footer><div class="wrap">
-  <p>Animations from <a href="https://codechrisb.github.io/MyClawd/">MyClawd</a> by codechrisb, free to use for fun and non-commercial projects. The program and setup steps are on <a href="https://github.com/Austurm/clawd-gifs">GitHub</a>.</p>
+  <p>Animations from <a href="https://codechrisb.github.io/MyClawd/">MyClawd</a> by codechrisb, free to use for fun and non-commercial projects. The program (MIT License) and setup steps are on <a href="https://github.com/Austurm/clawd-rpc">GitHub</a>.</p>
   <p>Clawd, Claude and Claude Code are trademarks of Anthropic. This is a fan project, not affiliated with or endorsed by Anthropic.</p>
 </div></footer>
 
 <script>
-function art(p, file) { p.querySelector('source').srcset = 'v3/still/' + file + '.png'; p.querySelector('img').src = 'v3/' + file + '.gif'; }
+// Paused (the button, or reduced motion): every animation shows its still first frame and the header card stops cycling.
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function art(p, file) { const f = 'v3/' + (paused ? 'still/' + file + '.png' : file + '.gif'); p.querySelector('source').srcset = f; p.querySelector('img').src = f; }
+const pauseBtn = document.getElementById('pause');
+const label = () => { pauseBtn.textContent = paused ? 'Play animations' : 'Pause animations'; };
+pauseBtn.addEventListener('click', () => {
+  paused = !paused; label();
+  // The file name without folder or extension, e.g. "agents-3" (no regex: this script lives inside a template literal).
+  document.querySelectorAll('picture').forEach(p => { const src = p.querySelector('img').getAttribute('src'), f = src.slice(src.lastIndexOf('/') + 1); art(p, f.slice(0, f.lastIndexOf('.'))); });
+});
+label();
 const NOTES = ${JSON.stringify(Object.fromEntries(Object.entries(GROUPS).map(([k, v]) => [k, v[1]])))};
 NOTES.all = 'Every animation in the set, whether it\\u2019s used or not.';
 let filter = 'used';
@@ -179,16 +192,13 @@ document.getElementById('grid').addEventListener('keydown', e => {
 });
 apply();
 
-// Hero: step through a session every 4 seconds, like the real status. Holds still if the visitor prefers less motion.
+// Hero: step through a session every 4 seconds, like the real status. Holds still while paused.
 const HERO = ${JSON.stringify(HERO)};
 const img = document.getElementById('hero-img'), st = document.getElementById('hero-status'), tm = document.getElementById('hero-time');
 const t0 = Date.now();
 setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + ' elapsed'; }, 1000);
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  HERO.forEach(h => { new Image().src = 'v3/' + h.s + '-1.gif'; });
-  let i = 0;
-  setInterval(() => { i = (i + 1) % HERO.length; art(img.parentElement, HERO[i].s + '-1'); img.alt = 'Clawd animation for ' + HERO[i].t; st.textContent = HERO[i].t; }, 4000);
-}
+let hi = 0;
+setInterval(() => { if (paused) return; hi = (hi + 1) % HERO.length; art(img.parentElement, HERO[hi].s + '-1'); img.alt = 'Clawd animation for ' + HERO[hi].t; st.textContent = HERO[hi].t; }, 4000);
 </script>
 </body>
 </html>

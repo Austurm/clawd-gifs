@@ -38,6 +38,8 @@ const SAMPLES = {
   permission: { hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash' },
   'tool-failure': { hook_event_name: 'PostToolUseFailure' }, 'stop-failure': { hook_event_name: 'StopFailure', error: 'unknown' },
   overloaded: { hook_event_name: 'StopFailure', error: 'server_error' },
+  'limit-5h': { hook_event_name: 'StopFailure', error: 'rate_limit' }, 'limit-api-cost': { hook_event_name: 'StopFailure', error: 'billing_error' },
+  cwd: { hook_event_name: 'CwdChanged' },
 };
 // agent, agents and agent-merge come from counting in clawd-rpc.js (tested with the fake Discord), not from stateFor
 for (const s of ['agent', 'agents', 'agent-merge']) SAMPLES[s] = null;
@@ -57,7 +59,8 @@ t({ hook_event_name: 'Notification', message: 'Signed in' }, undefined);
 const { isHidden } = require('./states');
 for (const e of Object.values(SAMPLES).filter(Boolean)) assert.ok(!isHidden(stateFor(e)));
 
-t({ hook_event_name: 'StopFailure', error: 'rate_limit' }, 'stop-failure');
+t({ hook_event_name: 'StopFailure', error: 'rate_limit' }, 'limit-5h');
+t({ hook_event_name: 'PostModelSwitch' }, 'model-switch');
 // 5. Subagent tracking (makeTracker): one, two, merge, single stop, reset on Stop.
 const { makeTracker } = require('./states');
 const tr = makeTracker(), ev = (ev, aid, state = 'reading') => tr({ ev, aid, state });
@@ -79,4 +82,17 @@ for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) { 
   assert.strictEqual(b("git commit -m 'fix; npm test'"), 'git-commit');
   assert.strictEqual(b('cd app && npm test'), 'testing');
   for (const s of SETTLES) assert.ok(s === 'idle' || LABEL[s], `${s} in SETTLES has no label`); }
+// Sessions are tracked apart: subagents and running tools in one don't leak into another.
+{ const tr3 = makeTracker();
+  tr3({ ev: 'PreToolUse', sid: 'A', aid: 'a1', state: 'reading' });
+  assert.strictEqual(tr3({ ev: 'PreToolUse', sid: 'B', aid: 'b1', state: 'reading' }), 'agent', 'one subagent per session is not "agents"');
+  const tr4 = makeTracker();
+  tr4({ ev: 'PreToolUse', sid: 'A', state: 'build' });               // a long build in A
+  tr4({ ev: 'Stop', sid: 'B', state: 'done' });                       // B finishes
+  assert.strictEqual(tr4.busyElsewhere('B'), 'build', 'A is still building');
+  assert.strictEqual(tr4.busyElsewhere(null), 'build');
+  tr4({ ev: 'PostToolUse', sid: 'A', state: 'thinking' });
+  assert.strictEqual(tr4.busyElsewhere('B'), undefined, 'A finished its tool');
+  tr4({ ev: 'PreToolUse', sid: 'A', state: 'bash' }); tr4({ ev: 'Interrupt', sid: 'A', state: 'interrupt' });
+  assert.strictEqual(tr4.busyElsewhere(null), undefined, 'an interrupt clears running tools'); }
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

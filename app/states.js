@@ -25,6 +25,7 @@ const LABEL = {
   'agent-report': 'Subagent reporting back', agent: 'Subagent working', agents: 'Running subagents', 'agent-merge': 'Merging subagent results', ask: 'Asking you a question', permission: 'Waiting for permission',
   // problems
   'tool-failure': 'Tool failed', 'stop-failure': 'Hit an error', overloaded: 'API overloaded',
+  'limit-5h': 'Hit the usage limit', 'limit-api-cost': 'Hit the spending limit', cwd: 'Changing folders',
 };
 
 const IDLE = [
@@ -41,8 +42,8 @@ const HIDDEN = [
   'context-empty', 'context-quarter', 'context-half', 'context-three-quarters', 'context-full',
   'multitasking', 'handoff', 'ide-connected',
   'right', 'sorry', 'great-question', 'lets-look', 'proceed', 'thinking-aloud',
-  'crash', 'offline', 'limit-7d', 'limit-5h', 'limit-api-cost', 'new-mail', 'update-available',
-  'hello', 'session-end', 'prompt', 'voice-input', 'cwd', 'debug', 'learned', 'tutorial', 'legal', 'trading',
+  'crash', 'offline', 'limit-7d', 'new-mail', 'update-available',
+  'hello', 'session-end', 'prompt', 'voice-input', 'debug', 'learned', 'tutorial', 'legal', 'trading',
   'overworked', 'friday-deploy',
 ];
 const isHidden = s => HIDDEN.includes(s);
@@ -137,28 +138,41 @@ function stateFor(e) {
     case 'PreCompact': return e.trigger === 'auto' ? 'auto-compact' : 'compacting';
     case 'Interrupt': return e.reason === 'rewind' ? 'rewind' : 'interrupt';
     case 'Stop': return 'done';
-    case 'StopFailure': return { server_error: 'overloaded' }[e.error] || 'stop-failure';
+    case 'StopFailure': return { server_error: 'overloaded', rate_limit: 'limit-5h', billing_error: 'limit-api-cost' }[e.error] || 'stop-failure';
+    case 'CwdChanged': return 'cwd';
+    case 'PostModelSwitch': return 'model-switch';
     case 'SessionEnd': return 'quit';
   }
 }
 
-// Subagents by agent_id: one busy shows 'agent', two or more 'agents', and when the last of several stops, 'agent-merge'.
+// Per session (session_id): its subagents and how many of its tools are still running.
+// Subagents: one busy shows 'agent', two or more 'agents', and when the last of several stops, 'agent-merge'.
 function makeTracker() {
-  const subagents = new Set(); let peak = 0;
-  return m => {
-    // Any way a reply or session ends resets the count, so nothing gets stuck (an error or Esc sends no Stop).
-    if (['Stop', 'StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd'].includes(m.ev)) { subagents.clear(); peak = 0; return m.state; }
-    if (m.ev === 'SubagentStop') {
-      if (m.aid) subagents.delete(m.aid);
-      if (!subagents.size && peak >= 2) { peak = 0; return 'agent-merge'; }
+  const sessions = new Map();
+  const get = sid => sessions.get(sid) || sessions.set(sid, { agents: new Set(), peak: 0, running: 0, last: null }).get(sid);
+  const track = m => {
+    const sid = m.sid ?? '', s = get(sid);
+    // Any way a reply or session ends resets that session, so nothing gets stuck (an error or Esc sends no Stop).
+    if (['Stop', 'StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd'].includes(m.ev)) {
+      if (m.ev === 'SessionEnd') sessions.delete(sid); else Object.assign(s, { agents: new Set(), peak: 0, running: 0, last: null });
       return m.state;
     }
-    if (m.aid) { subagents.add(m.aid); peak = Math.max(peak, subagents.size); return subagents.size >= 2 ? 'agents' : 'agent'; }
-    return m.state;
+    if (m.ev === 'PreToolUse') s.running++;
+    if (m.ev === 'PostToolUse' || m.ev === 'PostToolUseFailure') s.running = Math.max(0, s.running - 1);
+    let state = m.state;
+    if (m.ev === 'SubagentStop') {
+      if (m.aid) s.agents.delete(m.aid);
+      if (!s.agents.size && s.peak >= 2) { s.peak = 0; state = 'agent-merge'; }
+    } else if (m.aid) { s.agents.add(m.aid); s.peak = Math.max(s.peak, s.agents.size); state = s.agents.size >= 2 ? 'agents' : 'agent'; }
+    if (s.running > 0) s.last = state;
+    return state;
   };
+  // What another session is doing while one of its tools still runs (null: every session), so a finish elsewhere doesn't hide it.
+  track.busyElsewhere = sid => { for (const [k, s] of sessions) if (k !== sid && s.running > 0) return s.last; };
+  return track;
 }
 
 // States after which nothing more is coming (turn over, an error, a session just opened): the daemon goes idle after them.
-const SETTLES = ['done', 'idle', 'stop-failure', 'overloaded', 'session-start', 'resume', 'clear'];
+const SETTLES = ['done', 'idle', 'stop-failure', 'overloaded', 'limit-5h', 'limit-api-cost', 'session-start', 'resume', 'clear'];
 
 module.exports = { stateFor, LABEL, IDLE, HIDDEN, isHidden, makeTracker, SETTLES };
