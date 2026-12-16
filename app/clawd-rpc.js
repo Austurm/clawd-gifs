@@ -97,7 +97,7 @@ function daemon() {
     lastEvent = Date.now();
     if (m.t) { if (m.t < lastT) return track({ ...m, stale: true }); lastT = m.t; } // a slower hook from an earlier event
     if (m.ev === 'UserPromptSubmit') start = Date.now();
-    m.state = track(m);
+    m.state = track(m); if (!m.state) return;
     const settles = m.state === 'quit' || SETTLES.includes(m.state);
     // This session is done, but another is still running a tool (a long build): keep showing that instead.
     const busy = settles && track.busyElsewhere(m.sid ?? '');

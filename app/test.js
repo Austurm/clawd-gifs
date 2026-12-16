@@ -102,4 +102,9 @@ for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) { 
   assert.strictEqual(tr5.busyElsewhere('B'), undefined, 'A is no longer running a tool');
   tr5({ ev: 'PreToolUse', sid: 'A', aid: 'x', state: 'reading', stale: true });
   assert.strictEqual(tr5({ ev: 'PreToolUse', sid: 'A', aid: 'y', state: 'reading' }), 'agent', 'late subagent event not counted'); }
+// A SubagentStop from an agent never seen working (Claude Code's helpers) changes nothing.
+{ const tr6 = makeTracker();
+  assert.strictEqual(tr6({ ev: 'SubagentStop', sid: 'A', aid: 'helper', state: 'agent-report' }), undefined);
+  tr6({ ev: 'PreToolUse', sid: 'A', aid: 'real', state: 'reading' });
+  assert.strictEqual(tr6({ ev: 'SubagentStop', sid: 'A', aid: 'real', state: 'agent-report' }), 'agent-report'); }
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

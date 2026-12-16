@@ -162,7 +162,10 @@ function makeTracker() {
     if (m.stale) return; // a late event still counts its tool, but must not change subagents or the status
     let state = m.state;
     if (m.ev === 'SubagentStop') {
-      if (m.aid) s.agents.delete(m.aid);
+      // Claude Code's own helper agents (prompt suggestions, titles) also send SubagentStop after a reply.
+      // Only a subagent seen working counts, so they don't replace "Finished a task".
+      if (!s.agents.has(m.aid)) return;
+      s.agents.delete(m.aid);
       if (!s.agents.size && s.peak >= 2) { s.peak = 0; state = 'agent-merge'; }
     } else if (m.aid) { s.agents.add(m.aid); s.peak = Math.max(s.peak, s.agents.size); state = s.agents.size >= 2 ? 'agents' : 'agent'; }
     if (s.running > 0) s.last = state;
