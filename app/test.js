@@ -95,4 +95,11 @@ for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) { 
   assert.strictEqual(tr4.busyElsewhere('B'), undefined, 'A finished its tool');
   tr4({ ev: 'PreToolUse', sid: 'A', state: 'bash' }); tr4({ ev: 'Interrupt', sid: 'A', state: 'interrupt' });
   assert.strictEqual(tr4.busyElsewhere(null), undefined, 'an interrupt clears running tools'); }
+// A late "tool finished" still ends that tool, without touching the status or subagents.
+{ const tr5 = makeTracker();
+  tr5({ ev: 'PreToolUse', sid: 'A', state: 'bash' });
+  assert.strictEqual(tr5({ ev: 'PostToolUse', sid: 'A', state: 'thinking', stale: true }), undefined);
+  assert.strictEqual(tr5.busyElsewhere('B'), undefined, 'A is no longer running a tool');
+  tr5({ ev: 'PreToolUse', sid: 'A', aid: 'x', state: 'reading', stale: true });
+  assert.strictEqual(tr5({ ev: 'PreToolUse', sid: 'A', aid: 'y', state: 'reading' }), 'agent', 'late subagent event not counted'); }
 console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);

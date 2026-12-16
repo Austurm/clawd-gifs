@@ -159,6 +159,7 @@ function makeTracker() {
     }
     if (m.ev === 'PreToolUse') s.running++;
     if (m.ev === 'PostToolUse' || m.ev === 'PostToolUseFailure') s.running = Math.max(0, s.running - 1);
+    if (m.stale) return; // a late event still counts its tool, but must not change subagents or the status
     let state = m.state;
     if (m.ev === 'SubagentStop') {
       if (m.aid) s.agents.delete(m.aid);

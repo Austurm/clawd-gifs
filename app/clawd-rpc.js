@@ -95,7 +95,7 @@ function daemon() {
   function handle(m) {
     if (!m || typeof m.state !== 'string') return;
     lastEvent = Date.now();
-    if (m.t) { if (m.t < lastT) return; lastT = m.t; } // a slower hook from an earlier event
+    if (m.t) { if (m.t < lastT) return track({ ...m, stale: true }); lastT = m.t; } // a slower hook from an earlier event
     if (m.ev === 'UserPromptSubmit') start = Date.now();
     m.state = track(m);
     const settles = m.state === 'quit' || SETTLES.includes(m.state);
