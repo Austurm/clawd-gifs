@@ -149,14 +149,16 @@ function stateFor(e) {
 // Subagents: one busy shows 'agent', two or more 'agents', and when the last of several stops, 'agent-merge'.
 function makeTracker() {
   const sessions = new Map();
-  const get = sid => sessions.get(sid) || sessions.set(sid, { agents: new Set(), peak: 0, running: 0, last: null }).get(sid);
+  const get = sid => sessions.get(sid) || sessions.set(sid, { agents: new Set(), peak: 0, running: 0, last: null, reset: 0 }).get(sid);
   const track = m => {
     const sid = m.sid ?? '', s = get(sid);
     // Any way a reply or session ends resets that session, so nothing gets stuck (an error or Esc sends no Stop).
     if (['Stop', 'StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd'].includes(m.ev)) {
-      if (m.ev === 'SessionEnd') sessions.delete(sid); else Object.assign(s, { agents: new Set(), peak: 0, running: 0, last: null });
+      // A closed session stays as an empty entry, so a late event from it can't bring it back as busy.
+      Object.assign(s, { agents: new Set(), peak: 0, running: 0, last: null, reset: m.t || 0 });
       return m.state;
     }
+    if (m.t < s.reset) return; // hooks run in the background: this happened before the reply ended
     if (m.ev === 'PreToolUse') s.running++;
     if (m.ev === 'PostToolUse' || m.ev === 'PostToolUseFailure') s.running = Math.max(0, s.running - 1);
     if (m.stale) return; // a late event still counts its tool, but must not change subagents or the status

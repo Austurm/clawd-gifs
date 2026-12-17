@@ -107,4 +107,41 @@ for (const end of ['StopFailure', 'Interrupt', 'SessionStart', 'SessionEnd']) { 
   assert.strictEqual(tr6({ ev: 'SubagentStop', sid: 'A', aid: 'helper', state: 'agent-report' }), undefined);
   tr6({ ev: 'PreToolUse', sid: 'A', aid: 'real', state: 'reading' });
   assert.strictEqual(tr6({ ev: 'SubagentStop', sid: 'A', aid: 'real', state: 'agent-report' }), 'agent-report'); }
-console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);
+// A tool start that arrives after its reply ended (hooks run in the background) doesn't leave the session looking busy.
+{ const tr7 = makeTracker();
+  tr7({ ev: 'Stop', sid: 'A', state: 'done', t: 10 });
+  tr7({ ev: 'PreToolUse', sid: 'A', state: 'bash', t: 5, stale: true });
+  assert.strictEqual(tr7.busyElsewhere(null), undefined, 'a tool start from before the reply ended is ignored');
+  tr7({ ev: 'SessionEnd', sid: 'A', state: 'quit', t: 20 });
+  tr7({ ev: 'PreToolUse', sid: 'A', state: 'bash', t: 15, stale: true });
+  assert.strictEqual(tr7.busyElsewhere(null), undefined, 'and after the session closed'); }
+
+// 6. The daemon against a fake Discord: it drops a Discord that never answers, and reconnects after Discord restarts.
+function ipcTest(done) {
+  const net = require('net'), os = require('os'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+  const env = { ...process.env, CLAWD_PORT: String(47200 + Math.floor(Math.random() * 700)), CLAWD_PIPE: '7',
+    CLAWD_QUIT_AFTER: '0', CLAWD_REPLY_WAIT: '1000', CLAWD_GAP: '0' };
+  if (process.platform !== 'win32') env.XDG_RUNTIME_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'clawd-'));
+  const PIPE = process.platform === 'win32' ? '\\\\?\\pipe\\discord-ipc-7' : path.join(env.XDG_RUNTIME_DIR, 'discord-ipc-7');
+  const j = Buffer.from('{"cmd":"DISPATCH","evt":"READY","data":{"v":1}}'), READY = Buffer.alloc(8 + j.length);
+  READY.writeInt32LE(1, 0); READY.writeInt32LE(j.length, 4); j.copy(READY, 8);
+  const steps = [], socks = new Set(); let conns = 0, server, daemon;
+  const timeout = setTimeout(() => finish(new Error('daemon against fake Discord, steps: ' + (steps.join(', ') || 'none'))), 15000);
+  function finish(err) { clearTimeout(timeout); daemon.kill(); server.close(); for (const s of socks) s.destroy(); done(err); }
+  function listen() {
+    if (process.platform !== 'win32') fs.rmSync(PIPE, { force: true });
+    server = net.createServer(s => { const n = ++conns; socks.add(s); s.on('close', () => socks.delete(s)).on('error', () => {});
+      s.on('data', d => {
+        if (d.readInt32LE(0) === 0) { steps.push('handshake ' + n); if (n > 1) s.write(READY); return; } // the first Discord never answers
+        steps.push('status ' + n);
+        if (n === 2) { server.close(); for (const x of socks) x.destroy(); setTimeout(listen, 500); } // Discord restarts
+        if (n === 3) finish(); }); });
+    server.listen(PIPE);
+  }
+  listen();
+  daemon = spawn(process.execPath, [path.join(__dirname, 'clawd-rpc.js'), 'daemon'], { env, stdio: 'ignore', windowsHide: true });
+}
+ipcTest(err => {
+  if (err) { console.error(err.message); process.exit(1); }
+  console.log(`all tests pass: ${used.length} used, ${IDLE.length} idle, ${HIDDEN.length} hidden = ${Object.keys(MANIFEST).length} GIF states`);
+});

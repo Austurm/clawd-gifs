@@ -9,9 +9,10 @@ const PORT = +process.env.CLAWD_PORT || 47123, IDLE_AFTER = +process.env.CLAWD_I
 const { stateFor, LABEL, IDLE, isHidden, makeTracker, SETTLES } = require('./states');
 const MANIFEST = require('./manifest.json');
 const IDLE_POOL = IDLE.filter(s => MANIFEST[s]);
-// Clear the status and quit after this long with no Claude Code events: 10 min if claude.exe was never seen (Mac, Linux,
-// npm installs), 30 min otherwise (the desktop app can sit in the tray long after you stop using Claude Code).
+// Mac, Linux and npm installs (claude.exe never seen): clear the status and quit after this long with no Claude Code
+// events. Where claude.exe is seen, the status stays until Claude closes, so the idle shuffle keeps playing.
 const QUIT_AFTER = +(process.env.CLAWD_QUIT_AFTER ?? 10 * 60000);
+const REPLY_WAIT = +process.env.CLAWD_REPLY_WAIT || 5000; // Discord answers every message; silence this long = a dead connection
 const IDLE_SHUFFLE = +process.env.CLAWD_SHUFFLE || 30000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -37,7 +38,7 @@ if (process.argv[2] === 'hook') {
 function daemon() {
   let sock = null, ready = false, cur = { state: 'session-start' }, img = 'session-start-1', lastSent = 0, timer, idleTimer;
   let start = Date.now(), lastEvent = Date.now(); // start: Discord's elapsed timer, counts the whole session
-  if (QUIT_AFTER) setInterval(() => { if (Date.now() - lastEvent > (sawClaude ? 3 : 1) * QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
+  if (QUIT_AFTER) setInterval(() => { if (!sawClaude && Date.now() - lastEvent > QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
   // Poll known claude.exe PIDs with signal 0 every 250ms (microseconds each). tasklist (~100ms) runs every 5s
   // to find new Claude windows, or at once when no known PID is left.
   let sawClaude = false, pids = new Set(), scanning = false, lastScan = 0;
@@ -68,16 +69,19 @@ function daemon() {
   function connect(i = +process.env.CLAWD_PIPE || 0) {
     if (i >= PIPES.length) return setTimeout(connect, 1000);
     const s = net.connect(PIPES[i]);
-    let buf = Buffer.alloc(0), opened = false;
-    s.on('connect', () => { opened = true; s.write(frame(0, { v: 1, client_id: cfg.clientId })); });
-    s.on('data', d => { buf = Buffer.concat([buf, d]);
+    let buf = Buffer.alloc(0), opened = false, silent;
+    // A Discord that takes the connection but never answers (starting, updating, switching accounts) would leave the
+    // status blank forever: drop it, and the close handler reconnects.
+    s.expect = () => { clearTimeout(silent); silent = setTimeout(() => s.destroy(), REPLY_WAIT); };
+    s.on('connect', () => { opened = true; s.write(frame(0, { v: 1, client_id: cfg.clientId })); s.expect(); });
+    s.on('data', d => { buf = Buffer.concat([buf, d]); clearTimeout(silent);
       while (buf.length >= 8 && buf.length >= 8 + buf.readInt32LE(4)) {
         const len = buf.readInt32LE(4); if (len < 0) { s.destroy(); return; } let m = {};
         try { m = JSON.parse(buf.subarray(8, 8 + len)); } catch {} buf = buf.subarray(8 + len);
         if (m.evt === 'READY') { sock = s; ready = true; push(true); }
       } });
     s.on('error', () => { if (!opened) connect(i + 1); });
-    s.on('close', () => { if (sock === s) { sock = null; ready = false; } if (opened) setTimeout(connect, 1000); });
+    s.on('close', () => { clearTimeout(silent); if (sock === s) { sock = null; ready = false; } if (opened) setTimeout(connect, 1000); });
   }
 
   function push(force) {
@@ -88,6 +92,7 @@ function daemon() {
     sock.write(frame(1, { cmd: 'SET_ACTIVITY', nonce: String(lastSent), args: { pid: process.pid, activity: {
       details: LABEL[cur.state] || 'Idle', timestamps: { start },
       assets: { large_image: `${cfg.baseUrl}/${img}.gif`, large_text: 'Clawd · Claude Code' } } } }));
+    sock.expect();
   }
 
   let lastT = 0;
