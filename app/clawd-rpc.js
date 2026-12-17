@@ -36,7 +36,7 @@ if (process.argv[2] === 'hook') {
 
 function daemon() {
   let sock = null, ready = false, cur = { state: 'session-start' }, img = 'session-start-1', lastSent = 0, timer, idleTimer;
-  let start = Date.now(), lastEvent = Date.now(); // start: Discord's elapsed timer, reset on each prompt
+  let start = Date.now(), lastEvent = Date.now(); // start: Discord's elapsed timer, counts the whole session
   if (QUIT_AFTER) setInterval(() => { if (Date.now() - lastEvent > (sawClaude ? 3 : 1) * QUIT_AFTER) shutdown(); }, Math.min(60000, QUIT_AFTER));
   // Poll known claude.exe PIDs with signal 0 every 250ms (microseconds each). tasklist (~100ms) runs every 5s
   // to find new Claude windows, or at once when no known PID is left.
@@ -96,7 +96,6 @@ function daemon() {
     if (!m || typeof m.state !== 'string') return;
     lastEvent = Date.now();
     if (m.t) { if (m.t < lastT) return track({ ...m, stale: true }); lastT = m.t; } // a slower hook from an earlier event
-    if (m.ev === 'UserPromptSubmit') start = Date.now();
     m.state = track(m); if (!m.state) return;
     const settles = m.state === 'quit' || SETTLES.includes(m.state);
     // This session is done, but another is still running a tool (a long build): keep showing that instead.
